@@ -82,13 +82,27 @@ public class ArchiveViewModel extends ViewModel {
 
     public void select(final ArchiveItemDto item) {
         _selected.setValue(item);
+
         // 목록에는 없는 상세(노트/사진/태그)를 불러온다
         repo.getArchiveItem(item.id, new ApiCallback<ArchiveItemDto>() {
-            @Override public void onSuccess(ArchiveItemDto data) {
+            @Override
+            public void onSuccess(ArchiveItemDto data) {
                 ArchiveItemDto s = _selected.getValue();
-                if (s != null && s.id == item.id && data != null) _selected.setValue(data);
+
+                if (s != null && s.id == item.id && data != null) {
+
+                    // 상세 응답에 없는 스티커 정보 유지
+                    data.stickerId = s.stickerId;
+                    data.gift = s.gift;
+
+                    _selected.setValue(data);
+                }
             }
-            @Override public void onError(ApiError error) { _message.setValue(new Event<>(error.userMessage)); }
+
+            @Override
+            public void onError(ApiError error) {
+                _message.setValue(new Event<>(error.userMessage));
+            }
         });
     }
 
@@ -102,7 +116,14 @@ public class ArchiveViewModel extends ViewModel {
             @Override public void onSuccess(ArchiveItemDto data) {
                 deleting = false;
                 ArchiveItemDto s = _selected.getValue();
-                if (s != null && s.id == id && data != null) _selected.setValue(data);
+                if (s != null && s.id == id && data != null) {
+
+                    // 노트 삭제 후에도 기존 스티커 정보 유지
+                    data.stickerId = s.stickerId;
+                    data.gift = s.gift;
+
+                    _selected.setValue(data);
+                }
                 _message.setValue(new Event<>("테이스팅 노트를 삭제했어요."));
                 refresh();
             }

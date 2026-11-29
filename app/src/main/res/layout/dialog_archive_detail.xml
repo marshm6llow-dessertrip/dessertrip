@@ -70,6 +70,16 @@
             android:minWidth="140dp"
             app:cornerRadius="22dp" />
 
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_sticker_gift"
+            android:layout_width="wrap_content"
+            android:layout_height="44dp"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="8dp"
+            android:minWidth="140dp"
+            android:text="스티커 선물하기"
+            app:cornerRadius="22dp" />
+
         <!-- 버튼 글자(15sp)보다 3 작은 12sp, 회색 -->
         <TextView
             android:id="@+id/deleteNoteText"
