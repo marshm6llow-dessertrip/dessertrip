@@ -21,6 +21,7 @@ import com.example.dessertrip.ui.collect.DessertApplication;
 import com.example.dessertrip.ui.collect.core.network.ApiCallback;
 import com.example.dessertrip.ui.collect.core.network.ApiError;
 import com.example.dessertrip.ui.friend.data.PublicPlateDto;
+import com.example.dessertrip.ui.friend.data.StickerRequestCreateResponse;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -35,6 +36,8 @@ public class FriendPlateActivity extends AppCompatActivity {
 
     private final List<PublicPlateDto.StickerItem> dessertStickers =
             new ArrayList<>();
+    private Call<StickerRequestCreateResponse> stickerRequestCall;
+    private boolean isRequestSending = false;
 
     private View activeStickerLabel;
     private ImageView selectedStickerImage;
@@ -328,6 +331,11 @@ public class FriendPlateActivity extends AppCompatActivity {
     private void showRequestDialog(
             PublicPlateDto.StickerItem sticker) {
 
+        if (isRequestSending) {
+            showToast("스티커 요청을 처리 중이에요.");
+            return;
+        }
+
         new AlertDialog.Builder(this)
                 .setTitle("스티커 요청")
                 .setMessage(
@@ -337,13 +345,53 @@ public class FriendPlateActivity extends AppCompatActivity {
                 )
                 .setNegativeButton("취소", null)
                 .setPositiveButton("요청하기", (dialog, which) -> {
-
-                    // TODO: 스티커 요청 API 연동
-                    showToast("스티커 요청 기능은 아직 연결되지 않았습니다.");
-
-                    removeStickerLabel();
+                    sendStickerRequest(sticker.stickerId);
                 })
                 .show();
+    }
+
+    // 스티커 요청 API 호출
+    private void sendStickerRequest(int stickerId) {
+
+        if (isRequestSending || isFinishing() || isDestroyed()) {
+            return;
+        }
+
+        if (stickerId <= 0) {
+            showToast("유효하지 않은 스티커 정보입니다.");
+            return;
+        }
+
+        isRequestSending = true;
+
+        stickerRequestCall = DessertApplication.container(this)
+                .friendRepository.sendStickerRequest(
+                        stickerId,
+                        new ApiCallback<StickerRequestCreateResponse>() {
+
+                            @Override
+                            public void onSuccess(
+                                    StickerRequestCreateResponse data) {
+
+                                isRequestSending = false;
+
+                                if (isFinishing() || isDestroyed()) return;
+
+                                removeStickerLabel();
+                                showToast("스티커 요청을 보냈어요.");
+                            }
+
+                            @Override
+                            public void onError(ApiError error) {
+
+                                isRequestSending = false;
+
+                                if (isFinishing() || isDestroyed()) return;
+
+                                showToast(error.userMessage);
+                            }
+                        }
+                );
     }
 
     // 6. 프로필 및 수집 현황 표시
@@ -480,6 +528,10 @@ public class FriendPlateActivity extends AppCompatActivity {
 
         if (plateCall != null) {
             plateCall.cancel();
+        }
+
+        if (stickerRequestCall != null) {
+            stickerRequestCall.cancel();
         }
 
         super.onDestroy();

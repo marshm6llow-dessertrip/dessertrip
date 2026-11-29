@@ -38,4 +38,10 @@ public interface FriendApi {
     Call<StickerGiftCreateResponse> sendStickerGift(
             @Body StickerGiftCreateRequest request
     );
+
+    // 스티커 요청 보내기
+    @POST("api/v1/users/me/sticker-requests")
+    Call<StickerRequestCreateResponse> sendStickerRequest(
+            @Body StickerRequestCreateRequest request
+    );
 }
