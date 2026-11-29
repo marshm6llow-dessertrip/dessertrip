@@ -81,4 +81,18 @@ public class FriendRepository {
                 callback
         );
     }
+    // 스티커 요청 보내기
+    public Call<StickerRequestCreateResponse> sendStickerRequest(
+            int stickerId,
+            ApiCallback<StickerRequestCreateResponse> callback
+    ) {
+        StickerRequestCreateRequest request =
+                new StickerRequestCreateRequest(stickerId);
+
+        return parser.enqueue(
+                api.sendStickerRequest(request),
+                callback
+        );
+    }
+
 }
