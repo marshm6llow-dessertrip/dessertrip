@@ -237,6 +237,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="4dp"
                 android:layout_marginTop="6dp"
+                android:text="영문, 숫자, 특수문자를 포함한 8자 이상 입력해주세요"
                 android:textColor="#8A7D73"
                 android:textSize="11sp" />
 

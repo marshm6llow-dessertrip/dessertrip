@@ -32,11 +32,11 @@ public class LoginActivity extends AppCompatActivity {
         // 로그인
         b.btnLogin.setOnClickListener(v -> attemptLogin());
 
-        // 찾기 / 회원가입
+        // 비밀번호 재설정 연결
         b.tvFindPw.setOnClickListener(v ->
-                Toast.makeText(this, "비밀번호 찾기는 준비 중이에요", Toast.LENGTH_SHORT).show());
-        b.tvFindId.setOnClickListener(v ->
-                Toast.makeText(this, "아이디 찾기는 준비 중이에요", Toast.LENGTH_SHORT).show());
+                startActivity(new Intent(this, ResetPasswordActivity.class)));
+
+        // 회원가입 연결
         b.tvGoSignUp.setOnClickListener(v -> {
             startActivity(new Intent(this, SignUpActivity.class));
             finish();
