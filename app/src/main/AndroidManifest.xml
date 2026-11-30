@@ -52,6 +52,15 @@
             android:windowSoftInputMode="adjustResize" />
 
         <activity
+            android:name=".ui.auth.ResetPasswordActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".ui.auth.ResetCompleteActivity"
+            android:exported="false" />
+
+        <activity
             android:name=".MainActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
@@ -60,15 +69,19 @@
             android:name=".ui.record.RecordActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
+
         <meta-data
             android:name="com.google.android.geo.API_KEY"
             android:value="${MAPS_API_KEY}" />
+
         <activity
             android:name="com.example.dessertrip.ui.community.PostDetailActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
+
         <activity
             android:name="com.example.dessertrip.ui.community.PostListActivity"/>
+
         <activity
             android:name="com.example.dessertrip.ui.community.PostWriteActivity"
             android:exported="false"
