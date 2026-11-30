@@ -93,4 +93,10 @@ public class Post extends BaseTimeEntity {
     public Integer getDessertId() { return dessertId; }
 
     public String getPostTitle() { return postTitle; }
+
+    public Integer getUserId() { return userId; }
+
+    public PostCategory getPostCategory() { return postCategory; }
+
+    public List<PostImage> getImages() { return images; }
 }
