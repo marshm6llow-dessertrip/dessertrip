@@ -73,7 +73,6 @@
                 android:gravity="center_vertical"
                 android:padding="16dp">
 
-                <!-- 프로필 이미지 -->
                 <ImageView
                     android:id="@+id/iv_author_profile"
                     android:layout_width="42dp"
@@ -84,7 +83,6 @@
                     android:padding="8dp"
                     android:contentDescription="작성자 프로필 이미지" />
 
-                <!-- 닉네임 및 작성 날짜 -->
                 <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
@@ -96,7 +94,7 @@
                         android:id="@+id/tv_author_nickname"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="다은"
+                        android:text=""
                         android:textColor="@color/text_primary"
                         android:textSize="14sp"
                         android:textStyle="bold" />
@@ -106,7 +104,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
-                        android:text="2026.11.18"
+                        android:text=""
                         android:textColor="@color/text_secondary"
                         android:textSize="12sp" />
 
@@ -122,30 +120,28 @@
                 android:paddingEnd="16dp"
                 android:paddingBottom="16dp">
 
-                <!-- 게시글 제목 -->
                 <TextView
                     android:id="@+id/tv_post_title"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="소금빵 맛있는 집 추천해주세요!"
+                    android:text=""
                     android:textColor="@color/text_primary"
                     android:textSize="20sp"
                     android:textStyle="bold" />
 
-                <!-- 게시글 본문 -->
                 <TextView
                     android:id="@+id/tv_post_content"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
-                    android:text="연남동 근처에서 소금빵 잘하는 카페 아시는 분 계신가요? 버터향이 진한 곳으로 추천 부탁드려요. 많이 달지 않아서 라테랑 정말 잘 어울렸어요. 햇살 드는 창가에서 천천히 즐기기 좋은 오후였어요."
+                    android:text=""
                     android:textColor="@color/text_primary"
                     android:textSize="14sp"
                     android:lineSpacingExtra="5dp" />
 
             </LinearLayout>
 
-            <!-- 게시글 사진 -->
+            <!-- 게시글 사진 (사진이 있을 때만 표시) -->
             <ImageView
                 android:id="@+id/iv_post_image"
                 android:layout_width="match_parent"
@@ -155,7 +151,8 @@
                 android:layout_marginBottom="16dp"
                 android:src="@android:drawable/ic_menu_gallery"
                 android:background="@color/card_beige"
-                android:scaleType="centerInside"
+                android:scaleType="centerCrop"
+                android:visibility="gone"
                 android:contentDescription="게시글 사진" />
 
             <!-- 좋아요 및 댓글 수 -->
@@ -181,7 +178,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
-                    android:text="12"
+                    android:text="0"
                     android:textColor="@color/text_primary"
                     android:textSize="16sp" />
 
@@ -198,13 +195,15 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
-                    android:text="3"
+                    android:text="0"
                     android:textColor="@color/text_primary"
                     android:textSize="16sp" />
 
             </LinearLayout>
-            <!-- 댓글 목록 -->
+
+            <!-- 댓글 영역 -->
             <LinearLayout
+                android:id="@+id/layout_comments"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
@@ -212,158 +211,24 @@
                 android:paddingEnd="16dp"
                 android:paddingTop="12dp">
 
-                <!-- 댓글 제목 -->
                 <TextView
+                    android:id="@+id/tv_comment_section_title"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="댓글 2개"
+                    android:text="댓글"
                     android:textColor="@color/text_primary"
                     android:textSize="16sp"
                     android:textStyle="bold"
-                    android:layout_marginBottom="16dp" />
+                    android:layout_marginBottom="12dp" />
 
-                <!-- 첫 번째 댓글 -->
-                <LinearLayout
+                <TextView
+                    android:id="@+id/tv_empty_comment"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:layout_marginBottom="16dp">
-
-                    <ImageView
-                        android:layout_width="36dp"
-                        android:layout_height="36dp"
-                        android:src="@android:drawable/ic_menu_myplaces"
-                        android:background="@color/card_beige"
-                        android:padding="7dp"
-                        android:contentDescription="댓글 작성자 프로필" />
-
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:orientation="vertical"
-                        android:layout_marginStart="10dp">
-
-                        <!-- 닉네임 + 작성 시간 -->
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:orientation="horizontal"
-                            android:gravity="center_vertical">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="소은"
-                                android:textColor="@color/text_primary"
-                                android:textSize="13sp"
-                                android:textStyle="bold" />
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginStart="8dp"
-                                android:text="5분 전"
-                                android:textColor="@color/text_secondary"
-                                android:textSize="11sp" />
-
-                        </LinearLayout>
-
-                        <!-- 댓글 내용 -->
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
-                            android:text="사진만 봐도 폭신해 보여 🍓 다음엔 나랑 창가 자리 찜!"
-                            android:textColor="@color/text_primary"
-                            android:textSize="13sp"
-                            android:lineSpacingExtra="3dp" />
-
-                        <!-- 답글 달기 -->
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
-                            android:text="답글 달기"
-                            android:textColor="@color/text_secondary"
-                            android:textSize="11sp"
-                            android:textStyle="bold" />
-
-                    </LinearLayout>
-
-                </LinearLayout>
-
-                <!-- 두 번째 댓글 -->
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:layout_marginBottom="16dp">
-
-                    <ImageView
-                        android:layout_width="36dp"
-                        android:layout_height="36dp"
-                        android:src="@android:drawable/ic_menu_myplaces"
-                        android:background="@color/card_beige"
-                        android:padding="7dp"
-                        android:contentDescription="댓글 작성자 프로필" />
-
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:orientation="vertical"
-                        android:layout_marginStart="10dp">
-
-                        <!-- 닉네임 + 작성 시간 -->
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:orientation="horizontal"
-                            android:gravity="center_vertical">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="버터산책"
-                                android:textColor="@color/text_primary"
-                                android:textSize="13sp"
-                                android:textStyle="bold" />
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginStart="8dp"
-                                android:text="35분 전"
-                                android:textColor="@color/text_secondary"
-                                android:textSize="11sp" />
-
-                        </LinearLayout>
-
-                        <!-- 댓글 내용 -->
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
-                            android:text="크림 가벼운 케이크 찾고 있었는데! 주말에 가봐야겠어요."
-                            android:textColor="@color/text_primary"
-                            android:textSize="13sp"
-                            android:lineSpacingExtra="3dp" />
-
-                        <!-- 답글 달기 -->
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
-                            android:text="답글 달기"
-                            android:textColor="@color/text_secondary"
-                            android:textSize="11sp"
-                            android:textStyle="bold" />
-                    </LinearLayout>
-
-                </LinearLayout>
+                    android:paddingVertical="16dp"
+                    android:text="첫 번째 댓글을 남겨보세요."
+                    android:textColor="@color/text_secondary"
+                    android:textSize="13sp" />
             </LinearLayout>
 
         </LinearLayout>

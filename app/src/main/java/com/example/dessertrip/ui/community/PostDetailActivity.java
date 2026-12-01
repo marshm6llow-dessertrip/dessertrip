@@ -1,11 +1,11 @@
 package com.example.dessertrip.ui.community;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.PopupMenu;
 import android.widget.TextView;
 import android.widget.Toast;
-import android.content.Intent;
 
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AlertDialog;
@@ -15,6 +15,9 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.example.dessertrip.R;
+import com.example.dessertrip.ui.collect.DessertApplication;
+import com.example.dessertrip.ui.collect.core.network.ApiCallback;
+import com.example.dessertrip.ui.collect.core.network.ApiError;
 
 public class PostDetailActivity extends AppCompatActivity {
 
@@ -46,25 +49,52 @@ public class PostDetailActivity extends AppCompatActivity {
 
         findViewById(R.id.tv_back).setOnClickListener(v -> finish());
         findViewById(R.id.tv_menu).setOnClickListener(this::showMenu);
+        View btnStore = findViewById(R.id.tv_store_info);
+        if (btnStore != null) {
+            btnStore.setOnClickListener(v ->
+                    Toast.makeText(this, "가게 상세 화면 준비 중입니다", Toast.LENGTH_SHORT).show());
+        }
     }
 
-    // 수정 화면에서 돌아왔을 때 최신 내용 반영
     @Override
     protected void onResume() {
         super.onResume();
-        if (categoryId != CATEGORY_FREE || postId == -1) return;   // 노트글·확인용 진입은 건너뜀
+        if (postId == -1) return;
 
-        Post post = PostRepository.findById(postId);
-        if (post == null) {
-            finish();
-            return;
+        DessertApplication.container(this).postRepository.getDetail(postId, new ApiCallback<Post>() {
+            @Override
+            public void onSuccess(Post post) {
+                if (post == null) {
+                    finish();
+                    return;
+                }
+                // 자유게시글용 ID
+                setTextIfExists(R.id.tv_post_title, post.getPost_title());
+                setTextIfExists(R.id.tv_post_content, post.getPost_content());
+
+                // 테이스팅 노트 공유글용 ID
+                setTextIfExists(R.id.tv_dessert_name, post.getPost_title());
+                setTextIfExists(R.id.tv_tasting_review, post.getPost_content());
+
+                // 공통 영역
+                setTextIfExists(R.id.tv_author_nickname, post.getAuthor_name());
+                setTextIfExists(R.id.tv_post_date, post.getCreated_at());
+                setTextIfExists(R.id.tv_like_count, String.valueOf(post.getLike_count()));
+                setTextIfExists(R.id.tv_comment_count, String.valueOf(post.getComment_count()));
+            }
+
+            @Override
+            public void onError(ApiError error) {
+                Toast.makeText(PostDetailActivity.this, error.userMessage, Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
+    private void setTextIfExists(int viewId, String text) {
+        TextView tv = findViewById(viewId);
+        if (tv != null) {
+            tv.setText(text != null ? text : "");
         }
-        ((TextView) findViewById(R.id.tv_post_title)).setText(post.getPost_title());
-        ((TextView) findViewById(R.id.tv_post_content)).setText(post.getPost_content());
-        ((TextView) findViewById(R.id.tv_author_nickname)).setText(post.getAuthor_name());
-        ((TextView) findViewById(R.id.tv_post_date)).setText(post.getCreated_at());
-        ((TextView) findViewById(R.id.tv_like_count)).setText(String.valueOf(post.getLike_count()));
-        ((TextView) findViewById(R.id.tv_comment_count)).setText(String.valueOf(post.getComment_count()));
     }
 
     private void showMenu(View anchor) {
@@ -73,7 +103,7 @@ public class PostDetailActivity extends AppCompatActivity {
         popup.getMenu().add(0, 2, 1, "게시물 삭제");
         popup.setOnMenuItemClickListener(item -> {
             if (categoryId == CATEGORY_NOTE) {
-                showNoteGuideDialog();          // 노트 글은 커뮤니티에서 수정·삭제 불가
+                showNoteGuideDialog();
             } else if (postId == -1) {
                 Toast.makeText(this, "확인용 화면이라 수정·삭제할 수 없어요", Toast.LENGTH_SHORT).show();
             } else if (item.getItemId() == 1) {
@@ -93,9 +123,18 @@ public class PostDetailActivity extends AppCompatActivity {
                 .setMessage("게시물을 삭제 하시겠습니까?")
                 .setNegativeButton("취소", null)
                 .setPositiveButton("확인", (d, w) -> {
-                    PostRepository.delete(postId);
-                    Toast.makeText(this, "게시글을 삭제했어요", Toast.LENGTH_SHORT).show();
-                    finish();   // 목록 onResume에서 갱신됨
+                    DessertApplication.container(this).postRepository.delete(postId, new ApiCallback<Void>() {
+                        @Override
+                        public void onSuccess(Void ignored) {
+                            Toast.makeText(PostDetailActivity.this, "게시글을 삭제했어요", Toast.LENGTH_SHORT).show();
+                            finish();
+                        }
+
+                        @Override
+                        public void onError(ApiError error) {
+                            Toast.makeText(PostDetailActivity.this, error.userMessage, Toast.LENGTH_SHORT).show();
+                        }
+                    });
                 })
                 .show();
     }

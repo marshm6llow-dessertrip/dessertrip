@@ -12,6 +12,9 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.example.dessertrip.R;
+import com.example.dessertrip.ui.collect.DessertApplication;
+import com.example.dessertrip.ui.collect.core.network.ApiCallback;
+import com.example.dessertrip.ui.collect.core.network.ApiError;
 
 public class PostWriteActivity extends AppCompatActivity {
 
@@ -31,20 +34,31 @@ public class PostWriteActivity extends AppCompatActivity {
         TextView tvHeader = findViewById(R.id.tv_write_title);
         TextView tvSubmit = findViewById(R.id.tv_submit);
 
+        PostRepository repo = DessertApplication.container(this).postRepository;
+
         // post_id가 넘어오면 수정 모드, 아니면 작성 모드
         int postId = getIntent().getIntExtra("post_id", -1);
         boolean isEdit = postId != -1;
 
         if (isEdit) {
-            Post post = PostRepository.findById(postId);
-            if (post == null) {
-                finish();
-                return;
-            }
             tvHeader.setText("게시글 수정");
             tvSubmit.setText("수정하기");
-            etTitle.setText(post.getPost_title());
-            etContent.setText(post.getPost_content());
+            repo.getDetail(postId, new ApiCallback<Post>() {
+                @Override
+                public void onSuccess(Post post) {
+                    if (post == null) {
+                        finish();
+                        return;
+                    }
+                    etTitle.setText(post.getPost_title());
+                    etContent.setText(post.getPost_content());
+                }
+
+                @Override
+                public void onError(ApiError error) {
+                    Toast.makeText(PostWriteActivity.this, error.userMessage, Toast.LENGTH_SHORT).show();
+                }
+            });
         }
 
         findViewById(R.id.tv_back).setOnClickListener(v -> finish());
@@ -63,13 +77,32 @@ public class PostWriteActivity extends AppCompatActivity {
             }
 
             if (isEdit) {
-                PostRepository.update(postId, title, content);
-                Toast.makeText(this, "게시글을 수정했어요", Toast.LENGTH_SHORT).show();
+                repo.update(postId, title, content, new ApiCallback<Post>() {
+                    @Override
+                    public void onSuccess(Post ignored) {
+                        Toast.makeText(PostWriteActivity.this, "게시글을 수정했어요", Toast.LENGTH_SHORT).show();
+                        finish();
+                    }
+
+                    @Override
+                    public void onError(ApiError error) {
+                        Toast.makeText(PostWriteActivity.this, error.userMessage, Toast.LENGTH_SHORT).show();
+                    }
+                });
             } else {
-                PostRepository.add(title, content);
-                Toast.makeText(this, "게시글을 등록했어요", Toast.LENGTH_SHORT).show();
+                repo.add(title, content, new ApiCallback<Post>() {
+                    @Override
+                    public void onSuccess(Post ignored) {
+                        Toast.makeText(PostWriteActivity.this, "게시글을 등록했어요", Toast.LENGTH_SHORT).show();
+                        finish();
+                    }
+
+                    @Override
+                    public void onError(ApiError error) {
+                        Toast.makeText(PostWriteActivity.this, error.userMessage, Toast.LENGTH_SHORT).show();
+                    }
+                });
             }
-            finish();   // 이전 화면(목록/상세)의 onResume에서 갱신됨
         });
     }
 }
