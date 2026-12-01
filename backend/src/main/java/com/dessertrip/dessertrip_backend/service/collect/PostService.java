@@ -278,6 +278,9 @@ public class PostService {
         if (!post.getUserId().equals(userId)) {
             throw new ApiException(ErrorCode.FORBIDDEN, "본인이 작성한 게시글만 삭제할 수 있습니다.");
         }
+        if (!post.getPostCategory().getId().equals(1) || post.getDessertId() != null) {
+            throw new ApiException(ErrorCode.FORBIDDEN, "테이스팅 노트 공유 게시글은 커뮤니티에서 삭제할 수 없습니다.");
+        }
 
         postRepository.delete(post);
     }
