@@ -3,13 +3,13 @@ package com.dessertrip.dessertrip_backend.service.collect;
 import com.dessertrip.dessertrip_backend.common.ApiException;
 import com.dessertrip.dessertrip_backend.common.ErrorCode;
 import com.dessertrip.dessertrip_backend.common.collect.FileUrlResolver;
+import com.dessertrip.dessertrip_backend.dto.collect.PostDetailResponse;
 import com.dessertrip.dessertrip_backend.dto.collect.PostListResponse;
 import com.dessertrip.dessertrip_backend.dto.collect.PostListResponse.AuthorInfo;
 import com.dessertrip.dessertrip_backend.dto.collect.PostListResponse.PostSummary;
 import com.dessertrip.dessertrip_backend.entity.collect.Post;
 import com.dessertrip.dessertrip_backend.entity.collect.User;
 import com.dessertrip.dessertrip_backend.repository.collect.PostRepository;
-// TODO: UserRepository가 있는 패키지 경로로 맞춰주세요 (collect 또는 friend)
 import com.dessertrip.dessertrip_backend.repository.collect.UserRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -53,7 +53,6 @@ public class PostService {
             throw ApiException.ofField(ErrorCode.VALIDATION_FAILED, "size", "1 이상이어야 합니다.");
         }
 
-        // 우선 최신순(createdAt DESC, id DESC)으로 정렬 (인기순은 PostLike 구현 후 확장)
         Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt", "id"));
 
         Page<Post> postPage = (authorId != null)
@@ -73,6 +72,47 @@ public class PostService {
         );
     }
 
+    @Transactional(readOnly = true)
+    public PostDetailResponse getPostDetail(Integer postId) {
+        Post post = postRepository.findById(postId)
+                .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "게시글을 찾을 수 없습니다."));
+
+        String userName = userRepository.findById(post.getUserId())
+                .map(User::getName)
+                .orElse("알 수 없음");
+
+        PostDetailResponse.AuthorInfo author = new PostDetailResponse.AuthorInfo(post.getUserId(), userName);
+
+        PostDetailResponse.CategoryInfo category = new PostDetailResponse.CategoryInfo(
+                post.getPostCategory().getId(),
+                post.getPostCategory().getName()
+        );
+
+        List<String> imageUrls = post.getImages().stream()
+                .map(img -> urls.toUrl(img.getImageUrl()))
+                .toList();
+
+        return new PostDetailResponse(
+                post.getId(),
+                post.getPostTitle(),
+                post.getPostText(),
+                category,
+                author,
+                post.getCafeId(),
+                post.getDessertId(),
+                post.getCafeMenuId(),
+                post.getVisitDate(),
+                post.getRating(),
+                post.getStickerId(),
+                imageUrls,
+                0L,
+                0L,
+                false,
+                false,
+                post.getCreatedAt()
+        );
+    }
+
     private PostSummary toPostSummary(Post post) {
         String thumbnailUrl = post.getImages().isEmpty()
                 ? null
@@ -84,7 +124,6 @@ public class PostService {
 
         AuthorInfo author = new AuthorInfo(post.getUserId(), userName);
 
-        // PostLike, Comment 엔티티 구현 후 실제 카운트 쿼리로 연결
         long likeCount = 0L;
         long commentCount = 0L;
 

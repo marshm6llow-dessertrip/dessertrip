@@ -99,4 +99,16 @@ public class Post extends BaseTimeEntity {
     public PostCategory getPostCategory() { return postCategory; }
 
     public List<PostImage> getImages() { return images; }
+
+    public Integer getCafeId() { return cafeId; }
+
+    public Integer getCafeMenuId() { return cafeMenuId; }
+
+    public LocalDate getVisitDate() { return visitDate; }
+
+    public Double getRating() { return rating; }
+
+    public String getPostText() { return postText; }
+
+    public Integer getStickerId() { return stickerId; }
 }

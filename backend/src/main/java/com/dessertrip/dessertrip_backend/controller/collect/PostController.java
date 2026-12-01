@@ -1,8 +1,10 @@
 package com.dessertrip.dessertrip_backend.controller.collect;
 
+import com.dessertrip.dessertrip_backend.dto.collect.PostDetailResponse;
 import com.dessertrip.dessertrip_backend.dto.collect.PostListResponse;
 import com.dessertrip.dessertrip_backend.service.collect.PostService;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -26,5 +28,11 @@ public class PostController {
             @RequestParam(required = false) Integer author
     ) {
         return postService.getPostList(sort, page, size, author);
+    }
+
+    /** 게시글 상세 조회 */
+    @GetMapping("/{postId}")
+    public PostDetailResponse detail(@PathVariable Integer postId) {
+        return postService.getPostDetail(postId);
     }
 }
