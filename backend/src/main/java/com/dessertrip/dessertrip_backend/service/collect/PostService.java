@@ -14,6 +14,7 @@ import com.dessertrip.dessertrip_backend.entity.collect.Post;
 import com.dessertrip.dessertrip_backend.entity.collect.PostCategory;
 import com.dessertrip.dessertrip_backend.entity.collect.PostImage;
 import com.dessertrip.dessertrip_backend.entity.collect.User;
+import com.dessertrip.dessertrip_backend.repository.collect.CommentRepository;
 import com.dessertrip.dessertrip_backend.repository.collect.PostCategoryRepository;
 import com.dessertrip.dessertrip_backend.repository.collect.PostRepository;
 import com.dessertrip.dessertrip_backend.repository.collect.UserRepository;
@@ -36,6 +37,7 @@ public class PostService {
     private final PostRepository postRepository;
     private final PostCategoryRepository postCategoryRepository;
     private final UserRepository userRepository;
+    private final CommentRepository commentRepository;
     private final CurrentUserService currentUser;
     private final FileStorageService fileStorage;
     private final FileUrlResolver urls;
@@ -44,6 +46,7 @@ public class PostService {
             PostRepository postRepository,
             PostCategoryRepository postCategoryRepository,
             UserRepository userRepository,
+            CommentRepository commentRepository,
             CurrentUserService currentUser,
             FileStorageService fileStorage,
             FileUrlResolver urls
@@ -51,6 +54,7 @@ public class PostService {
         this.postRepository = postRepository;
         this.postCategoryRepository = postCategoryRepository;
         this.userRepository = userRepository;
+        this.commentRepository = commentRepository;
         this.currentUser = currentUser;
         this.fileStorage = fileStorage;
         this.urls = urls;
@@ -108,6 +112,8 @@ public class PostService {
                 .map(img -> urls.toUrl(img.getImageUrl()))
                 .toList();
 
+        long commentCount = commentRepository.countByPostId(post.getId());
+
         return new PostDetailResponse(
                 post.getId(),
                 post.getPostTitle(),
@@ -122,7 +128,7 @@ public class PostService {
                 post.getStickerId(),
                 imageUrls,
                 0L,
-                0L,
+                commentCount,
                 false,
                 false,
                 post.getCreatedAt()
@@ -271,7 +277,7 @@ public class PostService {
         AuthorInfo author = new AuthorInfo(post.getUserId(), userName);
 
         long likeCount = 0L;
-        long commentCount = 0L;
+        long commentCount = commentRepository.countByPostId(post.getId());
 
         return new PostSummary(
                 post.getId(),
