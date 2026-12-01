@@ -152,6 +152,11 @@ public class PostService {
             throw new ApiException(ErrorCode.FORBIDDEN, "본인이 작성한 게시글만 수정할 수 있습니다.");
         }
 
+        // 자유 게시글(id=1)이 아닌 테이스팅 노트 공유글(dessertId != null)은 커뮤니티에서 수정 차단
+        if (!post.getPostCategory().getId().equals(1) || post.getDessertId() != null) {
+            throw new ApiException(ErrorCode.VALIDATION_FAILED, "테이스팅 노트 공유 게시글은 커뮤니티에서 수정할 수 없습니다.");
+        }
+
         if (request.getPostTitle() != null && request.getPostTitle().isBlank()) {
             throw ApiException.ofField(ErrorCode.VALIDATION_FAILED, "post_title", "게시글 제목은 비워둘 수 없습니다.");
         }
