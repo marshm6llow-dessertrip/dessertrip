@@ -3,12 +3,16 @@ package com.dessertrip.dessertrip_backend.service.collect;
 import com.dessertrip.dessertrip_backend.common.ApiException;
 import com.dessertrip.dessertrip_backend.common.ErrorCode;
 import com.dessertrip.dessertrip_backend.common.collect.FileUrlResolver;
+import com.dessertrip.dessertrip_backend.dto.collect.PostCreateRequest;
 import com.dessertrip.dessertrip_backend.dto.collect.PostDetailResponse;
 import com.dessertrip.dessertrip_backend.dto.collect.PostListResponse;
 import com.dessertrip.dessertrip_backend.dto.collect.PostListResponse.AuthorInfo;
 import com.dessertrip.dessertrip_backend.dto.collect.PostListResponse.PostSummary;
+import com.dessertrip.dessertrip_backend.dto.collect.PostUpdateRequest;
 import com.dessertrip.dessertrip_backend.entity.collect.Post;
+import com.dessertrip.dessertrip_backend.entity.collect.PostCategory;
 import com.dessertrip.dessertrip_backend.entity.collect.User;
+import com.dessertrip.dessertrip_backend.repository.collect.PostCategoryRepository;
 import com.dessertrip.dessertrip_backend.repository.collect.PostRepository;
 import com.dessertrip.dessertrip_backend.repository.collect.UserRepository;
 import org.springframework.data.domain.Page;
@@ -24,17 +28,20 @@ import java.util.List;
 public class PostService {
 
     private final PostRepository postRepository;
+    private final PostCategoryRepository postCategoryRepository;
     private final UserRepository userRepository;
     private final CurrentUserService currentUser;
     private final FileUrlResolver urls;
 
     public PostService(
             PostRepository postRepository,
+            PostCategoryRepository postCategoryRepository,
             UserRepository userRepository,
             CurrentUserService currentUser,
             FileUrlResolver urls
     ) {
         this.postRepository = postRepository;
+        this.postCategoryRepository = postCategoryRepository;
         this.userRepository = userRepository;
         this.currentUser = currentUser;
         this.urls = urls;
@@ -111,6 +118,66 @@ public class PostService {
                 false,
                 post.getCreatedAt()
         );
+    }
+
+    @Transactional
+    public PostDetailResponse createPost(PostCreateRequest request) {
+        Integer userId = currentUser.get().getId();
+
+        if (request.getPostTitle() == null || request.getPostTitle().isBlank()) {
+            throw ApiException.ofField(ErrorCode.VALIDATION_FAILED, "post_title", "게시글 제목은 필수입니다.");
+        }
+
+        PostCategory generalCategory = postCategoryRepository.findById(1)
+                .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "일반 게시글 카테고리를 찾을 수 없습니다."));
+
+        Post post = new Post(userId, generalCategory, request.getPostTitle().trim());
+        post.updateContent(null, request.getPostText());
+        if (request.getImages() != null) {
+            post.replaceImages(request.getImages());
+        }
+
+        Post saved = postRepository.save(post);
+        return getPostDetail(saved.getId());
+    }
+
+    @Transactional
+    public PostDetailResponse updatePost(Integer postId, PostUpdateRequest request) {
+        Integer userId = currentUser.get().getId();
+
+        Post post = postRepository.findById(postId)
+                .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "게시글을 찾을 수 없습니다."));
+
+        if (!post.getUserId().equals(userId)) {
+            throw new ApiException(ErrorCode.FORBIDDEN, "본인이 작성한 게시글만 수정할 수 있습니다.");
+        }
+
+        if (request.getPostTitle() != null && request.getPostTitle().isBlank()) {
+            throw ApiException.ofField(ErrorCode.VALIDATION_FAILED, "post_title", "게시글 제목은 비워둘 수 없습니다.");
+        }
+
+        String trimmedTitle = (request.getPostTitle() != null) ? request.getPostTitle().trim() : null;
+        post.updateContent(trimmedTitle, request.getPostText());
+
+        if (request.getImages() != null) {
+            post.replaceImages(request.getImages());
+        }
+
+        return getPostDetail(post.getId());
+    }
+
+    @Transactional
+    public void deletePost(Integer postId) {
+        Integer userId = currentUser.get().getId();
+
+        Post post = postRepository.findById(postId)
+                .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "게시글을 찾을 수 없습니다."));
+
+        if (!post.getUserId().equals(userId)) {
+            throw new ApiException(ErrorCode.FORBIDDEN, "본인이 작성한 게시글만 삭제할 수 있습니다.");
+        }
+
+        postRepository.delete(post);
     }
 
     private PostSummary toPostSummary(Post post) {

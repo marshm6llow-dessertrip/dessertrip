@@ -1,13 +1,12 @@
 package com.dessertrip.dessertrip_backend.controller.collect;
 
+import com.dessertrip.dessertrip_backend.dto.collect.PostCreateRequest;
 import com.dessertrip.dessertrip_backend.dto.collect.PostDetailResponse;
 import com.dessertrip.dessertrip_backend.dto.collect.PostListResponse;
+import com.dessertrip.dessertrip_backend.dto.collect.PostUpdateRequest;
 import com.dessertrip.dessertrip_backend.service.collect.PostService;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/v1/posts")
@@ -34,5 +33,28 @@ public class PostController {
     @GetMapping("/{postId}")
     public PostDetailResponse detail(@PathVariable Integer postId) {
         return postService.getPostDetail(postId);
+    }
+
+    /** 일반 게시글 작성 */
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    public PostDetailResponse create(@RequestBody PostCreateRequest request) {
+        return postService.createPost(request);
+    }
+
+    /** 게시글 수정 */
+    @PatchMapping("/{postId}")
+    public PostDetailResponse update(
+            @PathVariable Integer postId,
+            @RequestBody PostUpdateRequest request
+    ) {
+        return postService.updatePost(postId, request);
+    }
+
+    /** 게시글 삭제 */
+    @DeleteMapping("/{postId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@PathVariable Integer postId) {
+        postService.deletePost(postId);
     }
 }
