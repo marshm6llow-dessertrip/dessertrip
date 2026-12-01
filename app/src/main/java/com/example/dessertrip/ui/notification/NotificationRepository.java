@@ -64,14 +64,22 @@ public final class NotificationRepository {
         void onResult(boolean success, @Nullable String message);
     }
 
+    // 서버가 꺼져 있을 때 오래 기다리지 않도록 짧게 (예전 10초 → 3초)
+    private static final int CONNECT_TIMEOUT_SEC = 3;
+    private static final int READ_TIMEOUT_SEC = 5;
+
+    // 마지막으로 받은 목록 (앱 실행 중에만 유지). 다시 들어오면 이걸 먼저 보여 준다.
+    @Nullable private static List<NotificationItem> cachedItems;
+    private static boolean cachedDemo;
+
     private final Api api;
 
     public NotificationRepository(@NonNull Context context) {
         OkHttpClient http = new OkHttpClient.Builder()
                 .addInterceptor(new AuthInterceptor(
                         DessertApplication.container(context.getApplicationContext()).tokenStore))
-                .connectTimeout(10, TimeUnit.SECONDS)
-                .readTimeout(15, TimeUnit.SECONDS)
+                .connectTimeout(CONNECT_TIMEOUT_SEC, TimeUnit.SECONDS)
+                .readTimeout(READ_TIMEOUT_SEC, TimeUnit.SECONDS)
                 .build();
         api = new Retrofit.Builder()
                 .baseUrl(BuildConfig.BASE_URL)
@@ -81,6 +89,16 @@ public final class NotificationRepository {
                 .create(Api.class);
     }
 
+    /** 지난번에 받은 목록이 있으면 (화면을 바로 채울 때 사용). 없으면 null */
+    @Nullable
+    public static List<NotificationItem> cached() {
+        return cachedItems;
+    }
+
+    public static boolean cachedIsDemo() {
+        return cachedDemo;
+    }
+
     public void load(@NonNull ListListener listener) {
         api.list().enqueue(new Callback<NotificationItem.ListResponse>() {
             @Override
@@ -88,17 +106,32 @@ public final class NotificationRepository {
                                    @NonNull Response<NotificationItem.ListResponse> response) {
                 NotificationItem.ListResponse body = response.body();
                 if (response.isSuccessful() && body != null && body.notifications != null) {
-                    listener.onLoaded(body.notifications, false);
+                    deliver(body.notifications, false, listener);
                 } else {
-                    listener.onLoaded(demoItems(), true);
+                    deliverDemo(listener);
                 }
             }
 
             @Override
             public void onFailure(@NonNull Call<NotificationItem.ListResponse> call, @NonNull Throwable t) {
-                listener.onLoaded(demoItems(), true);
+                deliverDemo(listener);
             }
         });
+    }
+
+    private static void deliver(List<NotificationItem> items, boolean demo, ListListener listener) {
+        cachedItems = items;
+        cachedDemo = demo;
+        listener.onLoaded(items, demo);
+    }
+
+    /** 예시 알림은 한 번만 만들어서, 읽음·수락 상태가 다시 들어와도 유지되게 한다. */
+    private static void deliverDemo(ListListener listener) {
+        if (cachedDemo && cachedItems != null) {
+            listener.onLoaded(cachedItems, true);
+            return;
+        }
+        deliver(demoItems(), true, listener);
     }
 
     /** 읽음 처리는 실패해도 화면에는 읽음으로 보여준다 (다음에 다시 불러오면 서버 값으로 맞춰짐) */

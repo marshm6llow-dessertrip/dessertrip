@@ -22,8 +22,8 @@ import java.util.List;
 class NotificationAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
     interface Listener {
+        /** 카드를 누름 (수락·거절할 요청이면 화면에서 팝업을 띄움) */
         void onClick(NotificationItem item);
-        void onAnswer(NotificationItem item, boolean accept);
         void onReadAll();
     }
 
@@ -143,10 +143,6 @@ class NotificationAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
         body.setText(item.body);
         body.setVisibility(item.body == null || item.body.isEmpty() ? View.GONE : View.VISIBLE);
 
-        View actions = v.findViewById(R.id.noti_actions);
-        actions.setVisibility(item.actionable ? View.VISIBLE : View.GONE);
-        v.findViewById(R.id.btn_noti_accept).setOnClickListener(x -> listener.onAnswer(item, true));
-        v.findViewById(R.id.btn_noti_reject).setOnClickListener(x -> listener.onAnswer(item, false));
         v.setOnClickListener(x -> listener.onClick(item));
     }
 

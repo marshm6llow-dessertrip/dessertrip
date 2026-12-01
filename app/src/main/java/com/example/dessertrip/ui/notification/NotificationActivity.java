@@ -3,8 +3,11 @@ package com.example.dessertrip.ui.notification;
 import android.content.Intent;
 import android.graphics.Typeface;
 import android.os.Bundle;
+import android.view.View;
 import android.widget.TextView;
 import android.widget.Toast;
+
+import androidx.appcompat.app.AlertDialog;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
@@ -25,7 +28,7 @@ import java.util.Locale;
  * 알림 화면 (Figma "알림"). 담당: 배시온
  * - 탭: 전체 / 활동(친구·좋아요·스티커) / 소식(공지·추천)
  * - "오늘" 알림은 아이콘 카드, 그 이전은 간단 카드. 안 읽은 알림은 분홍 배경(이전 알림은 빨간 점)
- * - 친구 요청·스티커 선물·스티커 요청은 카드에서 바로 수락/거절
+ * - 친구 요청·스티커 선물·스티커 요청은 카드를 누르면 팝업에서 수락/거절 (Figma "친구 수락 확인")
  * - 서버 알림 API가 아직 없으면 예시 알림을 보여준다 (NotificationRepository)
  */
 public class NotificationActivity extends AppCompatActivity {
@@ -40,6 +43,7 @@ public class NotificationActivity extends AppCompatActivity {
     private boolean demo;
     private int selectedTab = TAB_ALL;
     private TextView[] tabs;
+    private View loading;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -69,15 +73,11 @@ public class NotificationActivity extends AppCompatActivity {
             }
 
             @Override
-            public void onAnswer(NotificationItem item, boolean accept) {
-                answer(item, accept);
-            }
-
-            @Override
             public void onReadAll() {
                 readAll();
             }
         });
+        loading = findViewById(R.id.notification_loading);
         RecyclerView list = findViewById(R.id.notification_list);
         list.setLayoutManager(new LinearLayoutManager(this));
         list.setAdapter(adapter);
@@ -93,13 +93,25 @@ public class NotificationActivity extends AppCompatActivity {
     }
 
     private void load() {
+        // 지난번 목록이 있으면 바로 보여 주고 뒤에서 새로 받는다. 처음이면 로딩 표시.
+        List<NotificationItem> cached = NotificationRepository.cached();
+        if (cached != null) {
+            showItems(cached, NotificationRepository.cachedIsDemo());
+        } else {
+            loading.setVisibility(View.VISIBLE);
+        }
         repository.load((items, isDemo) -> {
             if (isFinishing() || isDestroyed()) return;
-            demo = isDemo;
-            allItems.clear();
-            allItems.addAll(items);
-            render();
+            loading.setVisibility(View.GONE);
+            showItems(items, isDemo);
         });
+    }
+
+    private void showItems(List<NotificationItem> items, boolean isDemo) {
+        demo = isDemo;
+        allItems.clear();
+        allItems.addAll(items);
+        render();
     }
 
     // ----- 탭 -----
@@ -135,8 +147,12 @@ public class NotificationActivity extends AppCompatActivity {
 
     // ----- 동작 -----
 
-    /** 누르면 읽음 처리 후, 대상 화면이 있으면 이동 */
+    /** 누르면 읽음 처리 후, 수락·거절할 요청이면 팝업, 대상 화면이 있으면 이동 */
     private void openNotification(NotificationItem item) {
+        if (item.actionable) {
+            showAnswerDialog(item);
+            return;
+        }
         markRead(item);
         if (item.targetId == null) return;
         switch (item.type) {
@@ -157,6 +173,41 @@ public class NotificationActivity extends AppCompatActivity {
                 // 친구 요청·스티커는 카드의 수락/거절 버튼으로 처리
                 break;
         }
+    }
+
+    /**
+     * 수락·거절 팝업 (Figma "친구 수락 확인")
+     * 제목 "친구 수락" / "친구요청을 수락하시겠습니까?" / [수락] [거절]
+     * 팝업 바깥을 누르면 아무것도 하지 않고 닫힌다 (나중에 다시 처리 가능).
+     */
+    private void showAnswerDialog(NotificationItem item) {
+        String title;
+        String message;
+        switch (item.type) {
+            case NotificationItem.STICKER_SHARE:
+                title = "스티커 선물";
+                message = "선물받은 스티커를 도감에 추가하시겠습니까?";
+                break;
+            case NotificationItem.STICKER_REQUEST:
+                title = "스티커 요청";
+                message = "스티커 요청을 수락하시겠습니까?";
+                break;
+            default:
+                title = "친구 수락";
+                message = "친구요청을 수락하시겠습니까?";
+                break;
+        }
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle(title)
+                .setMessage(message)
+                .setPositiveButton("수락", (d, which) -> answer(item, true))
+                .setNegativeButton("거절", (d, which) -> answer(item, false))
+                .create();
+        dialog.show();
+        // 버튼 글자는 앱 포인트 색 (Figma: 수락·거절 모두 빨간 글자)
+        int point = getColor(R.color.primary);
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(point);
+        dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(point);
     }
 
     private void markRead(NotificationItem item) {
