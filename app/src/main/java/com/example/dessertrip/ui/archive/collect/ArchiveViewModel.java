@@ -29,6 +29,7 @@ public class ArchiveViewModel extends ViewModel {
     private final MutableLiveData<Boolean> _newestFirst = new MutableLiveData<>(true);   // 최근 수집순(true) / 오래된 순(false)
     private boolean deleting;
     private boolean loadedOnce;      // 한 번이라도 목록을 받았으면 이후 갱신은 스피너 없이
+    private boolean loadFailed;      // 처음 불러오기가 실패했으면 화면 복귀 때 다시 시도
     private int refreshRun;          // 오래된 응답이 로딩 상태를 되돌리지 못하게
 
     public final LiveData<Boolean> loading = _loading;
@@ -46,10 +47,16 @@ public class ArchiveViewModel extends ViewModel {
         refresh();
     }
 
-    /** 화면 복귀(onResume) 때마다 호출 — 이미 데이터가 있으면 로딩 스피너 없이 갱신 */
+    /** 화면 복귀(onResume)용: 처음 불러오는 중이면 이미 요청이 나갔으니 건너뛰고, 한 번 받았거나 처음 시도가 실패했을 때만 다시 불러온다 */
+    public void refreshIfLoaded() {
+        if (loadedOnce || loadFailed) refresh();
+    }
+
+    /** 저장·삭제 등 데이터가 바뀐 뒤 호출 — 이미 데이터가 있으면 로딩 스피너 없이 갱신 */
     public void refresh() {
         final boolean empty = !loadedOnce;
         final int run = ++refreshRun;
+        loadFailed = false;
         _loading.setValue(empty);
         _error.setValue(null);
 
@@ -70,6 +77,7 @@ public class ArchiveViewModel extends ViewModel {
             @Override public void onError(ApiError error) {
                 if (run != refreshRun) return;
                 _loading.setValue(false);
+                if (empty) loadFailed = true;
                 if (empty) _error.setValue(error);
                 else _message.setValue(new Event<>(error.userMessage));
             }
@@ -82,27 +90,13 @@ public class ArchiveViewModel extends ViewModel {
 
     public void select(final ArchiveItemDto item) {
         _selected.setValue(item);
-
         // 목록에는 없는 상세(노트/사진/태그)를 불러온다
         repo.getArchiveItem(item.id, new ApiCallback<ArchiveItemDto>() {
-            @Override
-            public void onSuccess(ArchiveItemDto data) {
+            @Override public void onSuccess(ArchiveItemDto data) {
                 ArchiveItemDto s = _selected.getValue();
-
-                if (s != null && s.id == item.id && data != null) {
-
-                    // 상세 응답에 없는 스티커 정보 유지
-                    data.stickerId = s.stickerId;
-                    data.gift = s.gift;
-
-                    _selected.setValue(data);
-                }
+                if (s != null && s.id == item.id && data != null) _selected.setValue(data);
             }
-
-            @Override
-            public void onError(ApiError error) {
-                _message.setValue(new Event<>(error.userMessage));
-            }
+            @Override public void onError(ApiError error) { _message.setValue(new Event<>(error.userMessage)); }
         });
     }
 
@@ -116,14 +110,7 @@ public class ArchiveViewModel extends ViewModel {
             @Override public void onSuccess(ArchiveItemDto data) {
                 deleting = false;
                 ArchiveItemDto s = _selected.getValue();
-                if (s != null && s.id == id && data != null) {
-
-                    // 노트 삭제 후에도 기존 스티커 정보 유지
-                    data.stickerId = s.stickerId;
-                    data.gift = s.gift;
-
-                    _selected.setValue(data);
-                }
+                if (s != null && s.id == id && data != null) _selected.setValue(data);
                 _message.setValue(new Event<>("테이스팅 노트를 삭제했어요."));
                 refresh();
             }

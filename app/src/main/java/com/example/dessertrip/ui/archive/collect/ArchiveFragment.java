@@ -38,7 +38,6 @@ import com.example.dessertrip.ui.collect.core.util.RatingLabel;
 import com.example.dessertrip.ui.archive.plate.PlateFragment;
 import com.example.dessertrip.ui.collect.common.ViewModels;
 import com.example.dessertrip.ui.record.RecordActivity;
-import com.example.dessertrip.ui.friend.StickerGiftActivity;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -91,7 +90,7 @@ public class ArchiveFragment extends Fragment {
 
     @Override public void onResume() {
         super.onResume();
-        vm.refresh(); // 기록/플레이트 수정 후 돌아왔을 때 최신화
+        vm.refreshIfLoaded(); // 기록/플레이트 수정 후 돌아왔을 때 최신화 (첫 진입은 생성자가 이미 불러서 건너뜀)
     }
 
     /** 배너의 자연스러운 자리가 화면 아래보다 더 아래에 있으면, 그만큼 위로 끌어올려 화면 아래에 붙인다 */
@@ -222,18 +221,6 @@ public class ArchiveFragment extends Fragment {
             // 이미 쓴 노트를 고치는 경우에만 확인 팝업을 띄운다 (처음 쓰는 경우는 바로 이동)
             if (item.hasNote()) confirmEdit(item); else openNote(item);
         });
-
-        // 직접 수집한 스티커만 선물 가능
-        boolean canGift = !item.gift
-                && item.stickerId > 0
-                && item.stickerId <= Integer.MAX_VALUE;
-
-        db.btnStickerGift.setVisibility(
-                canGift ? View.VISIBLE : View.GONE
-        );
-
-        db.btnStickerGift.setOnClickListener(v -> openStickerGift(item));
-
         db.deleteNoteText.setVisibility(item.hasNote() ? View.VISIBLE : View.GONE);   // 지울 노트가 있을 때만
         db.deleteNoteText.setOnClickListener(v -> confirmDeleteNote(item));
         db.deleteText.setOnClickListener(v -> confirmDelete(item));
@@ -244,62 +231,6 @@ public class ArchiveFragment extends Fragment {
         vm.dismissDetail();
         Intent intent = new Intent(requireContext(), RecordActivity.class);
         intent.putExtra(RecordActivity.EXTRA_STICKER_ID, item.id);
-        startActivity(intent);
-    }
-
-    /** 선택한 스티커의 정보를 전달하여 선물 화면으로 이동한다. */
-    private void openStickerGift(ArchiveItemDto item) {
-
-        if (item.gift) {
-            Toast.makeText(
-                    requireContext(),
-                    "선물받은 스티커는 다시 선물할 수 없어요.",
-                    Toast.LENGTH_SHORT
-            ).show();
-            return;
-        }
-
-        if (item.stickerId <= 0
-                || item.stickerId > Integer.MAX_VALUE) {
-            Toast.makeText(
-                    requireContext(),
-                    "유효하지 않은 스티커 정보입니다.",
-                    Toast.LENGTH_SHORT
-            ).show();
-            return;
-        }
-
-        Intent intent = new Intent(
-                requireContext(),
-                StickerGiftActivity.class
-        );
-
-        intent.putExtra(
-                StickerGiftActivity.EXTRA_STICKER_ID,
-                (int) item.stickerId
-        );
-
-        intent.putExtra(
-                StickerGiftActivity.EXTRA_STICKER_NAME,
-                item.name
-        );
-
-        intent.putExtra(
-                StickerGiftActivity.EXTRA_STICKER_IMAGE_URL,
-                item.stickerUrl
-        );
-
-        intent.putExtra(
-                StickerGiftActivity.EXTRA_DESSERT_STORE,
-                item.placeName
-        );
-
-        intent.putExtra(
-                StickerGiftActivity.EXTRA_COLLECTION_NUMBER,
-                String.format(Locale.KOREA, "%03d", item.number)
-        );
-
-        vm.dismissDetail();
         startActivity(intent);
     }
 

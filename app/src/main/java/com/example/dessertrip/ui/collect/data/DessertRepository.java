@@ -80,41 +80,60 @@ public class DessertRepository {
         i.stickerUrl = c.stickerImgUrl;
         i.category = c.dessertCategoryName;
         i.placeName = c.cafeName;
-        i.placeId = c.cafeId == null ? null : String.valueOf(c.cafeId);
-        i.latitude = c.latitude;
-        i.longitude = c.longitude;
         i.hasTastingNote = c.hasTastingNote;
         return i;
     }
 
+    /** 내 프로필(친구 코드 등). 팀원의 친구 추가 화면(FriendAddActivity)이 취소할 수 있게 Call 을 돌려준다. */
+    public Call<ProfileDto> getProfile(ApiCallback<ProfileDto> cb) {
+        return parser.enqueue(api.getProfile(), cb);
+    }
+
     // ---------- 도감 ----------
 
-    public Call<ProfileDto> getProfile(ApiCallback<ProfileDto> callback) {
-        return parser.enqueue(api.getProfile(), callback);
-    }
-    /** 도감 화면 위쪽 카드: 프로필(이름·친구 코드) + 도감 통계(레벨·진행도·카테고리별 개수) */
+    /** 도감 화면 위쪽 카드: 프로필(이름·친구 코드) + 도감 통계(레벨·진행도·카테고리별 개수). 두 요청을 동시에 보내고 둘 다 오면 합친다. */
     public void getPlate(final ApiCallback<PlateDto> cb) {
+        final ProfileDto[] profile = new ProfileDto[1];
+        final StatsDto[] stats = new StatsDto[1];
+        final int[] left = {2};
+        final boolean[] failed = {false};   // 콜백은 모두 메인 스레드에서 오므로 락이 필요 없다
+
         parser.enqueue(api.getProfile(), new ApiCallback<ProfileDto>() {
-            @Override public void onSuccess(final ProfileDto profile) {
-                parser.enqueue(api.getCollectionStats(), new ApiCallback<StatsDto>() {
-                    @Override public void onSuccess(StatsDto stats) {
-                        PlateDto p = new PlateDto();
-                        if (profile != null) { p.nickname = profile.userName; p.friendCode = profile.userFriendCode; p.bio = profile.userDescription; }
-                        if (stats != null) {
-                            p.level = stats.userLevel;
-                            p.levelTitle = stats.userTitle;
-                            p.collectedCount = stats.totalStickerCount;
-                            p.goalCount = Math.max(1, Math.max(stats.nextLevelRequiredCount, stats.totalStickerCount));
-                            p.categoryCounts = new LinkedHashMap<>();
-                            for (StatsDto.CategoryCount c : stats.categoryCounts) p.categoryCounts.put(c.categoryName, c.count);
-                        }
-                        cb.onSuccess(p);
-                    }
-                    @Override public void onError(ApiError error) { cb.onError(error); }
-                });
+            @Override public void onSuccess(ProfileDto v) {
+                profile[0] = v;
+                if (--left[0] == 0 && !failed[0]) cb.onSuccess(toPlate(profile[0], stats[0]));
             }
-            @Override public void onError(ApiError error) { cb.onError(error); }
+            @Override public void onError(ApiError error) {
+                if (failed[0]) return;       // 에러는 한 번만 전달
+                failed[0] = true;
+                cb.onError(error);
+            }
         });
+        parser.enqueue(api.getCollectionStats(), new ApiCallback<StatsDto>() {
+            @Override public void onSuccess(StatsDto v) {
+                stats[0] = v;
+                if (--left[0] == 0 && !failed[0]) cb.onSuccess(toPlate(profile[0], stats[0]));
+            }
+            @Override public void onError(ApiError error) {
+                if (failed[0]) return;
+                failed[0] = true;
+                cb.onError(error);
+            }
+        });
+    }
+
+    private static PlateDto toPlate(ProfileDto profile, StatsDto stats) {
+        PlateDto p = new PlateDto();
+        if (profile != null) { p.nickname = profile.userName; p.friendCode = profile.userFriendCode; p.bio = profile.userDescription; }
+        if (stats != null) {
+            p.level = stats.userLevel;
+            p.levelTitle = stats.userTitle;
+            p.collectedCount = stats.totalStickerCount;
+            p.goalCount = Math.max(1, Math.max(stats.nextLevelRequiredCount, stats.totalStickerCount));
+            p.categoryCounts = new LinkedHashMap<>();
+            for (StatsDto.CategoryCount c : stats.categoryCounts) p.categoryCounts.put(c.categoryName, c.count);
+        }
+        return p;
     }
 
     public void getArchive(ApiCallback<List<ArchiveItemDto>> cb) {
