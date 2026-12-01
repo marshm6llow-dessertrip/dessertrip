@@ -10,6 +10,8 @@ public class PostUpdateRequest {
 
     @JsonProperty("post_text")
     private String postText;
+    @JsonProperty("keep_images")
+    private List<String> keepImages;
 
     private List<String> images;
 
@@ -18,4 +20,5 @@ public class PostUpdateRequest {
     public String getPostTitle() { return postTitle; }
     public String getPostText() { return postText; }
     public List<String> getImages() { return images; }
+    public List<String> getKeepImages() { return keepImages; }
 }
