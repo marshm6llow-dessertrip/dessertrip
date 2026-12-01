@@ -97,5 +97,9 @@
         <activity
             android:name="com.example.dessertrip.ui.friend.FriendPlateActivity"
             android:exported="false" />
+        <!-- 알림 화면 (담당: 배시온) -->
+        <activity
+            android:name="com.example.dessertrip.ui.notification.NotificationActivity"
+            android:exported="false" />
     </application>
 </manifest>
