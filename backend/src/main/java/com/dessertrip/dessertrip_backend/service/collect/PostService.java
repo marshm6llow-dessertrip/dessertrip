@@ -16,6 +16,8 @@ import com.dessertrip.dessertrip_backend.entity.collect.PostImage;
 import com.dessertrip.dessertrip_backend.entity.collect.User;
 import com.dessertrip.dessertrip_backend.repository.collect.CommentRepository;
 import com.dessertrip.dessertrip_backend.repository.collect.PostCategoryRepository;
+import com.dessertrip.dessertrip_backend.repository.collect.PostLikeRepository;
+import com.dessertrip.dessertrip_backend.repository.collect.PostMarkRepository;
 import com.dessertrip.dessertrip_backend.repository.collect.PostRepository;
 import com.dessertrip.dessertrip_backend.repository.collect.UserRepository;
 import org.springframework.data.domain.Page;
@@ -38,6 +40,8 @@ public class PostService {
     private final PostCategoryRepository postCategoryRepository;
     private final UserRepository userRepository;
     private final CommentRepository commentRepository;
+    private final PostLikeRepository postLikeRepository;
+    private final PostMarkRepository postMarkRepository;
     private final CurrentUserService currentUser;
     private final FileStorageService fileStorage;
     private final FileUrlResolver urls;
@@ -47,6 +51,8 @@ public class PostService {
             PostCategoryRepository postCategoryRepository,
             UserRepository userRepository,
             CommentRepository commentRepository,
+            PostLikeRepository postLikeRepository,
+            PostMarkRepository postMarkRepository,
             CurrentUserService currentUser,
             FileStorageService fileStorage,
             FileUrlResolver urls
@@ -55,6 +61,8 @@ public class PostService {
         this.postCategoryRepository = postCategoryRepository;
         this.userRepository = userRepository;
         this.commentRepository = commentRepository;
+        this.postLikeRepository = postLikeRepository;
+        this.postMarkRepository = postMarkRepository;
         this.currentUser = currentUser;
         this.fileStorage = fileStorage;
         this.urls = urls;
@@ -73,11 +81,15 @@ public class PostService {
             throw ApiException.ofField(ErrorCode.VALIDATION_FAILED, "size", "1 이상이어야 합니다.");
         }
 
-        Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt", "id"));
-
-        Page<Post> postPage = (authorId != null)
-                ? postRepository.findByUserId(authorId, pageable)
-                : postRepository.findAll(pageable);
+        Page<Post> postPage;
+        if ("popular".equals(order) && authorId == null) {
+            postPage = postRepository.findAllOrderByPopular(PageRequest.of(page, size));
+        } else {
+            Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt", "id"));
+            postPage = (authorId != null)
+                    ? postRepository.findByUserId(authorId, pageable)
+                    : postRepository.findAll(pageable);
+        }
 
         List<PostSummary> summaries = postPage.getContent().stream()
                 .map(this::toPostSummary)
@@ -94,6 +106,8 @@ public class PostService {
 
     @Transactional(readOnly = true)
     public PostDetailResponse getPostDetail(Integer postId) {
+        Integer currentUserId = currentUser.get().getId();
+
         Post post = postRepository.findById(postId)
                 .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "게시글을 찾을 수 없습니다."));
 
@@ -112,7 +126,10 @@ public class PostService {
                 .map(img -> urls.toUrl(img.getImageUrl()))
                 .toList();
 
+        long likeCount = postLikeRepository.countByPostId(post.getId());
         long commentCount = commentRepository.countByPostId(post.getId());
+        boolean isLiked = postLikeRepository.existsByUserIdAndPostId(currentUserId, post.getId());
+        boolean isBookmarked = postMarkRepository.existsByUserIdAndPostId(currentUserId, post.getId());
 
         return new PostDetailResponse(
                 post.getId(),
@@ -127,10 +144,10 @@ public class PostService {
                 post.getRating(),
                 post.getStickerId(),
                 imageUrls,
-                0L,
+                likeCount,
                 commentCount,
-                false,
-                false,
+                isLiked,
+                isBookmarked,
                 post.getCreatedAt()
         );
     }
@@ -276,7 +293,7 @@ public class PostService {
 
         AuthorInfo author = new AuthorInfo(post.getUserId(), userName);
 
-        long likeCount = 0L;
+        long likeCount = postLikeRepository.countByPostId(post.getId());
         long commentCount = commentRepository.countByPostId(post.getId());
 
         return new PostSummary(

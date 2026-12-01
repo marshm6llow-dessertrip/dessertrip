@@ -30,4 +30,8 @@ public interface PostRepository extends JpaRepository<Post, Integer> {
     Page<Post> findAll(Pageable pageable);
 
     Page<Post> findByUserId(Integer userId, Pageable pageable);
+
+    @Query("SELECT p FROM Post p LEFT JOIN PostLike pl ON pl.postId = p.id " +
+            "GROUP BY p ORDER BY COUNT(pl.id) DESC, p.createdAt DESC, p.id DESC")
+    Page<Post> findAllOrderByPopular(Pageable pageable);
 }
