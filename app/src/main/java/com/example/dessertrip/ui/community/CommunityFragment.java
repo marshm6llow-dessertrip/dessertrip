@@ -17,11 +17,25 @@ import com.example.dessertrip.ui.collect.DessertApplication;
 import com.example.dessertrip.ui.collect.core.network.ApiCallback;
 import com.example.dessertrip.ui.collect.core.network.ApiError;
 
+import android.widget.ImageView;
+
+import com.bumptech.glide.Glide;
+import com.example.dessertrip.ui.friend.FriendPlateActivity;
+import com.example.dessertrip.ui.friend.data.FriendListDto;
+
+import retrofit2.Call;
 import java.util.List;
 
 public class CommunityFragment extends Fragment {
 
     private View[] previewItems;
+
+    private LinearLayout layoutFriendList;
+    private TextView friendStatus;
+    private View friendScroll;
+
+    private Call<FriendListDto> friendListCall;
+    private int friendLoadVersion = 0;
 
     @Nullable
     @Override
@@ -33,11 +47,10 @@ public class CommunityFragment extends Fragment {
         view.findViewById(R.id.tv_more_posts).setOnClickListener(v ->
                 startActivity(new Intent(requireContext(), PostListActivity.class)));
 
-        // 친구 도감 놀러가기 영역: 초기 더미 뷰만 비워두고 친구 담당 팀원이 friendRepository로 연동
-        LinearLayout layoutFriendList = view.findViewById(R.id.layout_friend_list);
-        if (layoutFriendList != null) {
-            layoutFriendList.removeAllViews();
-        }
+        // 친구 목록 영역 초기화
+        layoutFriendList = view.findViewById(R.id.layout_friend_list);
+        friendStatus = view.findViewById(R.id.tv_community_friend_status);
+        friendScroll = view.findViewById(R.id.scroll_community_friends);
 
         previewItems = new View[]{
                 view.findViewById(R.id.post_item_1),
@@ -54,8 +67,11 @@ public class CommunityFragment extends Fragment {
     @Override
     public void onResume() {
         super.onResume();
+
         if (getContext() == null) return;
+
         loadRecentPosts();
+        loadFriends();
     }
 
     private void loadRecentPosts() {
@@ -91,4 +107,152 @@ public class CommunityFragment extends Fragment {
             }
         });
     }
+
+    // 친구 목록 조회
+    private void loadFriends() {
+
+        if (!isAdded() || layoutFriendList == null) return;
+
+        final int version = ++friendLoadVersion;
+
+        if (friendListCall != null) {
+            friendListCall.cancel();
+        }
+
+        layoutFriendList.removeAllViews();
+        showFriendStatus("친구 목록을 불러오는 중...");
+
+        friendListCall = DessertApplication.container(requireContext())
+                .friendRepository.getFriends(
+                        null,
+                        new ApiCallback<FriendListDto>() {
+
+                            @Override
+                            public void onSuccess(FriendListDto data) {
+
+                                if (!isAdded()
+                                        || layoutFriendList == null
+                                        || version != friendLoadVersion) {
+                                    return;
+                                }
+
+                                if (data == null || data.friends == null) {
+                                    showFriendStatus("친구 목록을 불러오지 못했어요.");
+                                    return;
+                                }
+
+                                renderFriends(data.friends);
+                            }
+
+                            @Override
+                            public void onError(ApiError error) {
+
+                                if (!isAdded()
+                                        || layoutFriendList == null
+                                        || version != friendLoadVersion) {
+                                    return;
+                                }
+
+                                showFriendStatus("친구 목록 조회에 실패했어요.");
+                            }
+                        }
+                );
+    }
+
+    // 친구 카드 표시
+    private void renderFriends(List<FriendListDto.FriendItem> friends) {
+
+        layoutFriendList.removeAllViews();
+
+        if (friends.isEmpty()) {
+            showFriendStatus("아직 등록된 친구가 없어요.");
+            return;
+        }
+
+        LayoutInflater inflater = LayoutInflater.from(requireContext());
+
+        for (FriendListDto.FriendItem friend : friends) {
+
+            if (friend == null || friend.userId <= 0) {
+                continue;
+            }
+
+            View item = inflater.inflate(
+                    R.layout.item_community_friend,
+                    layoutFriendList,
+                    false
+            );
+
+            ImageView avatar =
+                    item.findViewById(R.id.iv_community_friend_avatar);
+
+            TextView name =
+                    item.findViewById(R.id.tv_community_friend_name);
+
+            name.setText(
+                    friend.nickname == null
+                            ? "친구"
+                            : friend.nickname
+            );
+
+            Glide.with(this)
+                    .load(friend.profileImageUrl)
+                    .placeholder(R.drawable.profile_sample)
+                    .fallback(R.drawable.profile_sample)
+                    .error(R.drawable.profile_sample)
+                    .circleCrop()
+                    .into(avatar);
+
+            item.setOnClickListener(v -> {
+
+                Intent intent = new Intent(
+                        requireContext(),
+                        FriendPlateActivity.class
+                );
+
+                intent.putExtra(
+                        FriendPlateActivity.EXTRA_USER_ID,
+                        friend.userId
+                );
+
+                startActivity(intent);
+            });
+
+            layoutFriendList.addView(item);
+        }
+
+        if (layoutFriendList.getChildCount() == 0) {
+            showFriendStatus("표시할 수 있는 친구가 없어요.");
+            return;
+        }
+
+        friendStatus.setVisibility(View.GONE);
+        friendScroll.setVisibility(View.VISIBLE);
+    }
+
+    // 친구 목록 상태 안내
+    private void showFriendStatus(String message) {
+
+        friendStatus.setText(message);
+        friendStatus.setVisibility(View.VISIBLE);
+        friendScroll.setVisibility(View.GONE);
+    }
+
+    @Override
+    public void onDestroyView() {
+
+        friendLoadVersion++;
+
+        if (friendListCall != null) {
+            friendListCall.cancel();
+            friendListCall = null;
+        }
+
+        layoutFriendList = null;
+        friendStatus = null;
+        friendScroll = null;
+
+        super.onDestroyView();
+    }
+
 }

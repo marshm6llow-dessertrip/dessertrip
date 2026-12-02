@@ -72,41 +72,31 @@
             android:textSize="16sp"
             android:textStyle="bold" />
 
-        <HorizontalScrollView
+        <TextView
+            android:id="@+id/tv_community_friend_status"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            android:scrollbars="none">
+            android:paddingTop="12dp"
+            android:paddingBottom="12dp"
+            android:text="친구 목록을 불러오는 중..."
+            android:textColor="@color/text_secondary"
+            android:textSize="13sp" />
+
+        <HorizontalScrollView
+            android:id="@+id/scroll_community_friends"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:scrollbars="none"
+            android:visibility="gone">
 
             <LinearLayout
                 android:id="@+id/layout_friend_list"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal">
+                android:orientation="horizontal" />
 
-                <TextView
-                    android:layout_width="64dp"
-                    android:layout_height="64dp"
-                    android:layout_marginEnd="12dp"
-                    android:background="@color/card_beige"
-                    android:gravity="center"
-                    android:text="다은" />
-
-                <TextView
-                    android:layout_width="64dp"
-                    android:layout_height="64dp"
-                    android:layout_marginEnd="12dp"
-                    android:background="@color/card_beige"
-                    android:gravity="center"
-                    android:text="버터산책" />
-
-                <TextView
-                    android:layout_width="64dp"
-                    android:layout_height="64dp"
-                    android:background="@color/card_beige"
-                    android:gravity="center"
-                    android:text="단아" />
-            </LinearLayout>
         </HorizontalScrollView>
 
         <!-- 게시판 헤더 -->
