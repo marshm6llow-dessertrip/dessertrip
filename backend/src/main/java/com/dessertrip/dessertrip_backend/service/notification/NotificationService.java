@@ -31,6 +31,10 @@ import java.util.List;
  *   notifications.removeFriendRequestNotification(saved.getId());
  *   // 스티커 선물·요청을 수락·거절한 뒤 — 알림은 남기고 읽음 처리 (수락·거절 버튼이 사라짐)
  *   notifications.markHandled(NotificationType.STICKER_SHARE, saved.getId());
+ *   // 스티커 요청을 수락·거절한 뒤 — 요청한 사람에게 결과 알림 (target_id 는 sticker_request.id)
+ *   notifications.notify(requester, me, accepted ? NotificationType.STICKER_REQUEST_ACCEPT
+ *           : NotificationType.STICKER_REQUEST_REJECT, me.getName() + "님이 스티커 요청을 " + (accepted ? "수락" : "거절") + "했어요.",
+ *           saved.getId());
  */
 @Service
 public class NotificationService {
@@ -113,6 +117,8 @@ public class NotificationService {
             case NotificationType.FRIEND_REQUEST -> title = "새로운 친구 요청이 도착했어요";
             case NotificationType.FRIEND_ACCEPT -> title = "새 친구가 생겼어요";
             case NotificationType.STICKER_REQUEST -> title = "스티커 요청이 도착했어요";
+            case NotificationType.STICKER_REQUEST_ACCEPT -> title = "스티커 요청이 수락됐어요";
+            case NotificationType.STICKER_REQUEST_REJECT -> title = "스티커 요청이 거절됐어요";
             case NotificationType.STICKER_SHARE -> title = "새 스티커를 받았어요";
             case NotificationType.LIKE -> title = "내 기록에 공감이 모였어요";
             case NotificationType.COMMENT -> title = "새 댓글이 달렸어요";
