@@ -92,6 +92,11 @@
             android:exported="false" />
 
         <activity
+            android:name=".ui.friend.FriendListActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
             android:name="com.example.dessertrip.ui.friend.StickerGiftActivity"
             android:exported="false" />
         <activity

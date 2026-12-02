@@ -57,6 +57,9 @@ public class FriendAddActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_friend_add);
 
+        findViewById(R.id.btn_friend_add_back)
+                .setOnClickListener(v -> finish());
+
         // 공통 네트워크 객체 가져오기
         container = DessertApplication.container(this);
         friendRepository = container.friendRepository;
