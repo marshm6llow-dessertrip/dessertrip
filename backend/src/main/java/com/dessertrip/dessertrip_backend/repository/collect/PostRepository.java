@@ -5,6 +5,8 @@ import com.dessertrip.dessertrip_backend.entity.collect.PostCategory;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 import java.util.List;
 
@@ -24,4 +26,12 @@ public interface PostRepository extends JpaRepository<Post, Integer> {
     /** 내 디저트 중 커뮤니티에 공유된(= 테이스팅 노트 게시글이 있는) 디저트 id 들 */
     @Query("select p.dessertId from Post p where p.userId = :userId and p.postCategory = :category and p.dessertId is not null")
     List<Integer> findSharedDessertIds(@Param("userId") Integer userId, @Param("category") PostCategory category);
+
+    Page<Post> findAll(Pageable pageable);
+
+    Page<Post> findByUserId(Integer userId, Pageable pageable);
+
+    @Query("SELECT p FROM Post p LEFT JOIN PostLike pl ON pl.postId = p.id " +
+            "GROUP BY p ORDER BY COUNT(pl.id) DESC, p.createdAt DESC, p.id DESC")
+    Page<Post> findAllOrderByPopular(Pageable pageable);
 }
