@@ -60,11 +60,14 @@ public class PostDetailActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        EdgeToEdge.enable(this);
 
         postId = getIntent().getIntExtra("post_id", -1);
         categoryId = getIntent().getIntExtra("post_category_id", CATEGORY_FREE);
 
+        applyLayoutByCategory();
+    }
+
+    private void applyLayoutByCategory() {
         if (categoryId == CATEGORY_NOTE) {
             setContentView(R.layout.activity_post_tasting_note_detail);
         } else {
@@ -72,10 +75,8 @@ public class PostDetailActivity extends AppCompatActivity {
         }
 
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
-            Insets bars = insets.getInsets(
-                    WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.ime()
-            );
-            v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+            Insets ime = insets.getInsets(WindowInsetsCompat.Type.ime());
+            v.setPadding(0, 0, 0, ime.bottom);
             return insets;
         });
 
@@ -147,7 +148,13 @@ public class PostDetailActivity extends AppCompatActivity {
                     finish();
                     return;
                 }
-                categoryId = post.getPost_category_id();
+
+                if (categoryId != post.getPost_category_id()) {
+                    categoryId = post.getPost_category_id();
+                    applyLayoutByCategory();
+                    loadComments();
+                }
+
                 setTextIfExists(R.id.tv_post_title, post.getPost_title());
                 setTextIfExists(R.id.tv_post_content, post.getPost_content());
                 setTextIfExists(R.id.tv_dessert_name, post.getPost_title());
@@ -163,7 +170,9 @@ public class PostDetailActivity extends AppCompatActivity {
                 updateLikeUi();
                 updateBookmarkUi();
 
+                View layoutRating = findViewById(R.id.layout_rating);
                 if (post.getRating() != null) {
+                    if (layoutRating != null) layoutRating.setVisibility(View.VISIBLE);
                     double r = post.getRating();
                     setTextIfExists(R.id.tv_rating_number, String.valueOf(r));
                     int fullStars = (int) Math.round(r);
@@ -172,6 +181,8 @@ public class PostDetailActivity extends AppCompatActivity {
                         sb.append(i < fullStars ? "★" : "☆");
                     }
                     setTextIfExists(R.id.tv_dessert_rating, sb.toString());
+                } else {
+                    if (layoutRating != null) layoutRating.setVisibility(View.GONE);
                 }
 
                 ImageView ivPostImage = findViewById(R.id.iv_post_image);
@@ -463,8 +474,7 @@ public class PostDetailActivity extends AppCompatActivity {
 
         TextView tvCommentLike = new TextView(this);
         tvCommentLike.setText((item.isLiked ? "♥ " : "♡ ") + item.likeCount);
-        tvCommentLike.setTextColor(item.isLiked
-                ? Color.parseColor("#E85D75")
+        tvCommentLike.setTextColor(item.isLiked ? Color.parseColor("#E85D75")
                 : ContextCompat.getColor(this, R.color.text_secondary));
         tvCommentLike.setTextSize(12.5f);
         tvCommentLike.setPadding(0, dp(2), dp(12), dp(2));
