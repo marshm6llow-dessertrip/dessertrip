@@ -9,45 +9,43 @@
     android:background="@color/background"
     tools:context=".ui.community.PostDetailActivity">
 
-    <!-- 상단 헤더 -->
-    <LinearLayout
+    <RelativeLayout
         android:id="@+id/layout_header"
         android:layout_width="match_parent"
-        android:layout_height="56dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingHorizontal="16dp"
-        app:layout_constraintTop_toTopOf="parent">
+        android:layout_height="52dp"
+        android:paddingHorizontal="8dp">
 
         <TextView
             android:id="@+id/tv_back"
             android:layout_width="40dp"
             android:layout_height="match_parent"
+            android:layout_alignParentStart="true"
             android:gravity="center"
-            android:text="‹"
+            android:text="←"
             android:textColor="@color/text_primary"
-            android:textSize="30sp" />
+            android:textSize="20sp" />
 
         <TextView
-            android:layout_width="0dp"
+            android:id="@+id/tv_header_title"
+            android:layout_width="wrap_content"
             android:layout_height="match_parent"
-            android:layout_weight="1"
+            android:layout_centerInParent="true"
             android:gravity="center"
             android:text="게시판"
             android:textColor="@color/text_primary"
-            android:textSize="16sp"
+            android:textSize="17sp"
             android:textStyle="bold" />
 
         <TextView
             android:id="@+id/tv_menu"
             android:layout_width="40dp"
             android:layout_height="match_parent"
+            android:layout_alignParentEnd="true"
             android:gravity="center"
-            android:text="⋯"
+            android:text="⋮"
             android:textColor="@color/text_primary"
-            android:textSize="24sp" />
-
-    </LinearLayout>
+            android:textSize="20sp" />
+    </RelativeLayout>
 
     <!-- 게시글 및 댓글 영역 -->
     <ScrollView
@@ -257,6 +255,20 @@
                     android:text="0"
                     android:textColor="@color/text_primary"
                     android:textSize="16sp" />
+                <!-- 기존 좋아요 아이콘 / 좋아요 수 / 댓글 아이콘 / 댓글 수 뒤에 이어서 추가 -->
+                <View
+                    android:layout_width="0dp"
+                    android:layout_height="1dp"
+                    android:layout_weight="1" />
+
+                <TextView
+                    android:id="@+id/tv_bookmark"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:gravity="center"
+                    android:text="☆"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="22sp" />
 
             </LinearLayout>
 

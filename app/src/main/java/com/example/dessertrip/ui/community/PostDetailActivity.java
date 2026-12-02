@@ -3,6 +3,7 @@ package com.example.dessertrip.ui.community;
 import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
@@ -36,8 +37,8 @@ import java.util.Map;
 
 public class PostDetailActivity extends AppCompatActivity {
 
-    public static final int CATEGORY_FREE = 1;   // 자유게시글
-    public static final int CATEGORY_NOTE = 3;   // 테이스팅 노트 공유글
+    public static final int CATEGORY_FREE = 1;
+    public static final int CATEGORY_NOTE = 3;
 
     private int postId;
     private int categoryId;
@@ -77,6 +78,7 @@ public class PostDetailActivity extends AppCompatActivity {
         ivLike = findViewById(R.id.iv_like);
         tvLikeCount = findViewById(R.id.tv_like_count);
         tvCommentCount = findViewById(R.id.tv_comment_count);
+        tvBookmarkBtn = findViewById(R.id.tv_bookmark);
         etComment = findViewById(R.id.et_comment);
         btnSubmitComment = findViewById(R.id.tv_comment_submit);
         layoutComments = findViewById(R.id.layout_comments);
@@ -84,7 +86,9 @@ public class PostDetailActivity extends AppCompatActivity {
         findViewById(R.id.tv_back).setOnClickListener(v -> finish());
         findViewById(R.id.tv_menu).setOnClickListener(v -> showMenu(v));
 
-        setupBookmarkButton();
+        if (tvBookmarkBtn != null) {
+            tvBookmarkBtn.setOnClickListener(v -> onToggleBookmark());
+        }
 
         if (ivLike != null) {
             ivLike.setOnClickListener(v -> onTogglePostLike());
@@ -99,23 +103,6 @@ public class PostDetailActivity extends AppCompatActivity {
             btnStore.setOnClickListener(v ->
                     Toast.makeText(this, "가게 상세 화면 준비 중입니다", Toast.LENGTH_SHORT).show());
         }
-    }
-
-    private void setupBookmarkButton() {
-        LinearLayout header = findViewById(R.id.layout_header);
-        View tvMenu = findViewById(R.id.tv_menu);
-        if (header == null || tvMenu == null) return;
-
-        tvBookmarkBtn = new TextView(this);
-        tvBookmarkBtn.setLayoutParams(new LinearLayout.LayoutParams(dp(40), ViewGroup.LayoutParams.MATCH_PARENT));
-        tvBookmarkBtn.setGravity(Gravity.CENTER);
-        tvBookmarkBtn.setTextSize(20f);
-        tvBookmarkBtn.setText("☆");
-        tvBookmarkBtn.setTextColor(ContextCompat.getColor(this, R.color.text_primary));
-        tvBookmarkBtn.setOnClickListener(v -> onToggleBookmark());
-
-        int menuIndex = header.indexOfChild(tvMenu);
-        header.addView(tvBookmarkBtn, Math.max(0, menuIndex));
     }
 
     @Override
@@ -207,10 +194,10 @@ public class PostDetailActivity extends AppCompatActivity {
         if (tvBookmarkBtn == null) return;
         if (isBookmarked) {
             tvBookmarkBtn.setText("★");
-            tvBookmarkBtn.setTextColor(ContextCompat.getColor(this, R.color.primary));
+            tvBookmarkBtn.setTextColor(Color.parseColor("#FFB800"));
         } else {
             tvBookmarkBtn.setText("☆");
-            tvBookmarkBtn.setTextColor(ContextCompat.getColor(this, R.color.text_primary));
+            tvBookmarkBtn.setTextColor(ContextCompat.getColor(this, R.color.text_secondary));
         }
     }
 
@@ -280,23 +267,33 @@ public class PostDetailActivity extends AppCompatActivity {
             tvCommentCount.setText(String.valueOf(totalCount));
         }
 
+        View topDivider = new View(this);
+        LinearLayout.LayoutParams divParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(1));
+        divParams.topMargin = dp(4);
+        divParams.bottomMargin = dp(18);
+        topDivider.setLayoutParams(divParams);
+        topDivider.setBackgroundColor(Color.parseColor("#EAE7E1"));
+        layoutComments.addView(topDivider);
+
         TextView sectionTitle = new TextView(this);
-        sectionTitle.setText("댓글 " + totalCount + "개");
+        sectionTitle.setText("댓글 " + totalCount);
         sectionTitle.setTextColor(ContextCompat.getColor(this, R.color.text_primary));
         sectionTitle.setTextSize(16f);
         sectionTitle.setTypeface(null, Typeface.BOLD);
         LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        titleParams.bottomMargin = dp(12);
+        titleParams.bottomMargin = dp(16);
         sectionTitle.setLayoutParams(titleParams);
         layoutComments.addView(sectionTitle);
 
         if (comments == null || comments.isEmpty()) {
             TextView empty = new TextView(this);
-            empty.setText("첫 번째 댓글을 남겨보세요.");
+            empty.setText("아직 댓글이 없어요. 첫 번째 댓글을 남겨보세요!");
             empty.setTextColor(ContextCompat.getColor(this, R.color.text_secondary));
-            empty.setTextSize(13f);
-            empty.setPadding(0, dp(16), 0, dp(16));
+            empty.setTextSize(14f);
+            empty.setGravity(Gravity.CENTER);
+            empty.setPadding(0, dp(28), 0, dp(28));
             layoutComments.addView(empty);
             return;
         }
@@ -312,13 +309,26 @@ public class PostDetailActivity extends AppCompatActivity {
             }
         }
 
-        for (CommunityApi.CommentItemDto parent : parents) {
+        for (int i = 0; i < parents.size(); i++) {
+            CommunityApi.CommentItemDto parent = parents.get(i);
             layoutComments.addView(createCommentRow(parent, false));
+
             List<CommunityApi.CommentItemDto> replies = childrenMap.get(parent.commentId);
             if (replies != null) {
                 for (CommunityApi.CommentItemDto reply : replies) {
                     layoutComments.addView(createCommentRow(reply, true));
                 }
+            }
+
+            if (i < parents.size() - 1) {
+                View itemDivider = new View(this);
+                LinearLayout.LayoutParams itemDivParams = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, dp(1));
+                itemDivParams.topMargin = dp(6);
+                itemDivParams.bottomMargin = dp(16);
+                itemDivider.setLayoutParams(itemDivParams);
+                itemDivider.setBackgroundColor(Color.parseColor("#F0EDE8"));
+                layoutComments.addView(itemDivider);
             }
         }
     }
@@ -330,9 +340,17 @@ public class PostDetailActivity extends AppCompatActivity {
         row.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        rowParams.bottomMargin = dp(14);
+        rowParams.bottomMargin = dp(12);
+
         if (isReply) {
-            rowParams.setMarginStart(dp(28));
+            rowParams.setMarginStart(dp(24));
+            GradientDrawable replyBg = new GradientDrawable();
+            replyBg.setColor(Color.parseColor("#F8F6F2"));
+            replyBg.setCornerRadius(dp(12));
+            row.setBackground(replyBg);
+            row.setPadding(dp(14), dp(12), dp(14), dp(12));
+        } else {
+            row.setPadding(dp(2), dp(4), dp(2), dp(4));
         }
         row.setLayoutParams(rowParams);
 
@@ -340,55 +358,81 @@ public class PostDetailActivity extends AppCompatActivity {
         topBar.setOrientation(LinearLayout.HORIZONTAL);
         topBar.setGravity(Gravity.CENTER_VERTICAL);
 
+        if (isReply) {
+            TextView tvArrow = new TextView(this);
+            tvArrow.setText("↳ ");
+            tvArrow.setTextColor(ContextCompat.getColor(this, R.color.text_secondary));
+            tvArrow.setTextSize(14f);
+            topBar.addView(tvArrow);
+        }
+
+        ImageView ivAvatar = new ImageView(this);
+        LinearLayout.LayoutParams avatarParams = new LinearLayout.LayoutParams(dp(32), dp(32));
+        avatarParams.setMarginEnd(dp(10));
+        ivAvatar.setLayoutParams(avatarParams);
+        ivAvatar.setImageResource(R.drawable.ic_launcher_foreground);
+        topBar.addView(ivAvatar);
+
+        LinearLayout nameDateCol = new LinearLayout(this);
+        nameDateCol.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams ndParams = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        nameDateCol.setLayoutParams(ndParams);
+
         TextView tvAuthor = new TextView(this);
         tvAuthor.setText(item.userName != null ? item.userName : "익명");
         tvAuthor.setTextColor(ContextCompat.getColor(this, R.color.text_primary));
-        tvAuthor.setTextSize(13f);
+        tvAuthor.setTextSize(14f);
         tvAuthor.setTypeface(null, Typeface.BOLD);
-        topBar.addView(tvAuthor);
+        nameDateCol.addView(tvAuthor);
 
         TextView tvDate = new TextView(this);
-        tvDate.setText("  " + repo.formatDate(item.createdAt));
+        tvDate.setText(repo.formatDate(item.createdAt));
         tvDate.setTextColor(ContextCompat.getColor(this, R.color.text_secondary));
-        tvDate.setTextSize(11f);
-        LinearLayout.LayoutParams dateParams = new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        tvDate.setLayoutParams(dateParams);
-        topBar.addView(tvDate);
+        tvDate.setTextSize(11.5f);
+        nameDateCol.addView(tvDate);
+
+        topBar.addView(nameDateCol);
 
         TextView tvEdit = new TextView(this);
         tvEdit.setText("수정");
         tvEdit.setTextColor(ContextCompat.getColor(this, R.color.text_secondary));
-        tvEdit.setTextSize(11f);
-        tvEdit.setPadding(dp(8), dp(2), dp(4), dp(2));
+        tvEdit.setTextSize(12.5f);
+        tvEdit.setPadding(dp(8), dp(4), dp(6), dp(4));
         tvEdit.setOnClickListener(v -> startEditComment(item));
         topBar.addView(tvEdit);
 
         TextView tvDelete = new TextView(this);
         tvDelete.setText("삭제");
         tvDelete.setTextColor(ContextCompat.getColor(this, R.color.text_secondary));
-        tvDelete.setTextSize(11f);
-        tvDelete.setPadding(dp(4), dp(2), 0, dp(2));
+        tvDelete.setTextSize(12.5f);
+        tvDelete.setPadding(dp(6), dp(4), 0, dp(4));
         tvDelete.setOnClickListener(v -> confirmDeleteComment(item.commentId));
         topBar.addView(tvDelete);
 
         row.addView(topBar);
 
+        int contentStartMargin = isReply ? dp(54) : dp(42);
+
         TextView tvBody = new TextView(this);
         tvBody.setText(item.commentText != null ? item.commentText : "");
         tvBody.setTextColor(ContextCompat.getColor(this, R.color.text_primary));
-        tvBody.setTextSize(13f);
+        tvBody.setTextSize(14.5f);
+        tvBody.setLineSpacing(0f, 1.35f);
         LinearLayout.LayoutParams bodyParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        bodyParams.topMargin = dp(4);
+        bodyParams.topMargin = dp(8);
+        bodyParams.setMarginStart(contentStartMargin);
         tvBody.setLayoutParams(bodyParams);
         row.addView(tvBody);
 
         LinearLayout actionBar = new LinearLayout(this);
         actionBar.setOrientation(LinearLayout.HORIZONTAL);
+        actionBar.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams actionParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        actionParams.topMargin = dp(6);
+        actionParams.topMargin = dp(10);
+        actionParams.setMarginStart(contentStartMargin);
         actionBar.setLayoutParams(actionParams);
 
         TextView tvCommentLike = new TextView(this);
@@ -396,7 +440,8 @@ public class PostDetailActivity extends AppCompatActivity {
         tvCommentLike.setTextColor(item.isLiked
                 ? Color.parseColor("#E85D75")
                 : ContextCompat.getColor(this, R.color.text_secondary));
-        tvCommentLike.setTextSize(11f);
+        tvCommentLike.setTextSize(12.5f);
+        tvCommentLike.setPadding(0, dp(2), dp(12), dp(2));
         tvCommentLike.setOnClickListener(v ->
                 repo.toggleCommentLike(item.commentId, item.isLiked, new ApiCallback<CommunityApi.CommentLikeResponse>() {
                     @Override
@@ -413,10 +458,11 @@ public class PostDetailActivity extends AppCompatActivity {
 
         if (!isReply) {
             TextView tvReply = new TextView(this);
-            tvReply.setText("   답글 달기");
+            tvReply.setText("답글 달기");
             tvReply.setTextColor(ContextCompat.getColor(this, R.color.text_secondary));
-            tvReply.setTextSize(11f);
+            tvReply.setTextSize(12.5f);
             tvReply.setTypeface(null, Typeface.BOLD);
+            tvReply.setPadding(dp(4), dp(2), dp(8), dp(2));
             tvReply.setOnClickListener(v -> {
                 editTargetCommentId = null;
                 replyTargetCommentId = item.commentId;
