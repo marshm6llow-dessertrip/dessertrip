@@ -72,8 +72,10 @@ public class PostDetailActivity extends AppCompatActivity {
         }
 
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
-            Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
+            Insets bars = insets.getInsets(
+                    WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.ime()
+            );
+            v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
             return insets;
         });
 
@@ -122,6 +124,17 @@ public class PostDetailActivity extends AppCompatActivity {
             InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
             if (imm != null) {
                 imm.showSoftInput(view, InputMethodManager.SHOW_IMPLICIT);
+            }
+            View scroll = findViewById(R.id.scroll_post_detail);
+            if (scroll instanceof android.widget.ScrollView) {
+                android.widget.ScrollView sv = (android.widget.ScrollView) scroll;
+                sv.postDelayed(() -> {
+                    View child = sv.getChildAt(0);
+                    if (child != null) {
+                        sv.smoothScrollTo(0, child.getBottom());
+                    }
+                    view.requestFocus();
+                }, 150);
             }
         });
     }
