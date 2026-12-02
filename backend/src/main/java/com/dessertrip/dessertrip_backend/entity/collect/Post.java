@@ -1,10 +1,8 @@
 package com.dessertrip.dessertrip_backend.entity.collect;
 
-
 import jakarta.persistence.*;
 import org.hibernate.annotations.SQLDelete;
 import org.hibernate.annotations.SQLRestriction;
-
 import org.hibernate.annotations.BatchSize;
 
 import java.time.LocalDate;
@@ -88,9 +86,55 @@ public class Post extends BaseTimeEntity {
         }
     }
 
+    /** 일반 게시글 본문 설정/수정 */
+    public void updateContent(String postTitle, String postText) {
+        if (postTitle != null) {
+            this.postTitle = postTitle;
+        }
+        if (postText != null) {
+            this.postText = postText;
+        }
+    }
+
+    /** 게시글 이미지 목록 교체 (파일명 리스트 기준, 순서 유지) */
+    public void replaceImages(List<String> files) {
+        if (files == null) return;
+        images.removeIf(img -> !files.contains(img.getImageUrl()));
+        for (int i = 0; i < files.size(); i++) {
+            String file = files.get(i);
+            PostImage existing = images.stream()
+                    .filter(img -> img.getImageUrl().equals(file))
+                    .findFirst()
+                    .orElse(null);
+            if (existing != null) {
+                existing.setDisplayOrder(i);
+            } else {
+                images.add(new PostImage(this, file, i));
+            }
+        }
+    }
+
     public Integer getId() { return id; }
 
     public Integer getDessertId() { return dessertId; }
 
     public String getPostTitle() { return postTitle; }
+
+    public Integer getUserId() { return userId; }
+
+    public PostCategory getPostCategory() { return postCategory; }
+
+    public List<PostImage> getImages() { return images; }
+
+    public Integer getCafeId() { return cafeId; }
+
+    public Integer getCafeMenuId() { return cafeMenuId; }
+
+    public LocalDate getVisitDate() { return visitDate; }
+
+    public Double getRating() { return rating; }
+
+    public String getPostText() { return postText; }
+
+    public Integer getStickerId() { return stickerId; }
 }

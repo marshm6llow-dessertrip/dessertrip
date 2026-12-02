@@ -420,11 +420,14 @@ CREATE TABLE IF NOT EXISTS `notification` (
     `sender_id` INT NULL COMMENT '알림을 보낸 사용자 (시스템이면 NULL)',
     `notification_type` VARCHAR(255) NULL COMMENT '알림 유형 (FRIEND_REQUEST, STICKER_REQUEST, STICKER_SHARE, SYSTEM, LIKE 등). FRIEND_REQUEST 는 실제 삭제, 그 외는 논리 삭제',
     `notification_text` VARCHAR(2048) NOT NULL COMMENT '알림 본문',
+    `target_id` INT NULL COMMENT '알림 대상 id (notification_type 에 따라 friend_request / sticker_share / sticker_request / post 의 id)',
     `is_read` BOOLEAN NOT NULL DEFAULT FALSE COMMENT '유저가 확인했는지 여부',
     `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '생성 시각',
     `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '업데이트 시각',
     `deleted_at` DATETIME NULL DEFAULT NULL COMMENT '삭제 시각(논리 삭제)',
     PRIMARY KEY (`id`),
+    INDEX `idx_noti_user_created` (`user_id`, `created_at`),
+    INDEX `idx_noti_type_target` (`notification_type`, `target_id`),
     CONSTRAINT fk_noti_user FOREIGN KEY (user_id) REFERENCES `user` (id),
     CONSTRAINT fk_noti_sender FOREIGN KEY (sender_id) REFERENCES `user` (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='알림';
