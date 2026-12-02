@@ -24,6 +24,8 @@ import com.dessertrip.dessertrip_backend.dto.friend.UserSearchResponse;
 import com.dessertrip.dessertrip_backend.repository.collect.DessertRepository;
 import com.dessertrip.dessertrip_backend.service.collect.UserLevelService;
 import com.dessertrip.dessertrip_backend.common.collect.PlatePolicy;
+import com.dessertrip.dessertrip_backend.entity.notification.NotificationType;
+import com.dessertrip.dessertrip_backend.service.notification.NotificationService;
 import java.util.Locale;
 
 
@@ -40,6 +42,7 @@ public class FriendService {
     private final UserRepository userRepository;
     private final FriendRepository friendRepository;
     private final FriendRequestRepository friendRequestRepository;
+    private final NotificationService notificationService;
 
     public FriendService(
             CurrentUserService currentUserService,
@@ -47,7 +50,8 @@ public class FriendService {
             FriendRepository friendRepository,
             FriendRequestRepository friendRequestRepository,
             DessertRepository dessertRepository,
-            UserLevelService levels
+            UserLevelService levels,
+            NotificationService notificationService
     ) {
         this.currentUserService = currentUserService;
         this.userRepository = userRepository;
@@ -55,6 +59,7 @@ public class FriendService {
         this.friendRequestRepository = friendRequestRepository;
         this.dessertRepository = dessertRepository;
         this.levels = levels;
+        this.notificationService = notificationService;
     }
 
     @Transactional
@@ -108,6 +113,15 @@ public class FriendService {
 
         FriendRequest saved =
                 friendRequestRepository.saveAndFlush(friendRequest);
+
+        // 친구 요청 수신자에게 알림 생성
+        notificationService.notify(
+                receiver,
+                sender,
+                NotificationType.FRIEND_REQUEST,
+                sender.getName() + "님이 친구가 되고 싶어 해요.",
+                saved.getId()
+        );
 
         // 응답 데이터 반환
         return new FriendRequestCreateResponse(
@@ -223,6 +237,20 @@ public class FriendService {
 
         // 6. 변경 사항 DB 반영
         FriendRequest saved = friendRequestRepository.saveAndFlush(friendRequest);
+
+        // 수락 또는 거절된 친구 요청 알림 삭제
+        notificationService.removeFriendRequestNotification(saved.getId());
+
+        // 수락한 경우 요청자에게 결과 알림 생성
+        if (saved.getStatus() == FriendRequestStatus.ACCEPTED) {
+            notificationService.notify(
+                    sender,
+                    receiver,
+                    NotificationType.FRIEND_ACCEPT,
+                    receiver.getName() + "님이 친구 요청을 수락했어요.",
+                    receiver.getId()
+            );
+        }
 
         // 7. 응답 반환
         return new FriendRequestUpdateResponse(
