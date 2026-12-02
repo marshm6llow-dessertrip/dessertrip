@@ -8,12 +8,12 @@ import androidx.annotation.Nullable;
 import com.example.dessertrip.BuildConfig;
 import com.example.dessertrip.ui.collect.DessertApplication;
 import com.example.dessertrip.ui.collect.core.network.AuthInterceptor;
+import com.example.dessertrip.ui.collect.core.network.TokenStore;
 
-import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.TimeUnit;
 
 import okhttp3.OkHttpClient;
@@ -29,8 +29,9 @@ import retrofit2.http.Path;
 
 /**
  * 알림 서버 연동. (담당: 배시온)
- * - 알림 API는 아직 서버에 없어서(제안 코드 전달 상태) 불러오기에 실패하면 예시 알림(Figma 화면)을 보여준다.
+ * - 목록: GET /api/v1/users/me/notifications. 불러오기에 실패하면 예시 알림 없이 실패를 알린다.
  * - 수락·거절은 이미 있는 친구 요청 / 스티커 선물 / 스티커 요청 API를 그대로 쓴다.
+ * - 마지막 목록을 앱 실행 중에만 기억해 화면을 바로 채운다. 계정(토큰)이 바뀌면 이전 사용자의 목록은 쓰지 않는다.
  */
 public final class NotificationRepository {
 
@@ -56,8 +57,10 @@ public final class NotificationRepository {
     }
 
     public interface ListListener {
-        /** demo = true 이면 서버 대신 예시 알림 */
-        void onLoaded(@NonNull List<NotificationItem> items, boolean demo);
+        void onLoaded(@NonNull List<NotificationItem> items);
+
+        /** 서버 연결 실패·오류 */
+        void onFailed(@NonNull String message);
     }
 
     public interface ResultListener {
@@ -69,15 +72,17 @@ public final class NotificationRepository {
     private static final int READ_TIMEOUT_SEC = 5;
 
     // 마지막으로 받은 목록 (앱 실행 중에만 유지). 다시 들어오면 이걸 먼저 보여 준다.
+    // cachedOwner = 그 목록을 받은 계정의 토큰. 다른 계정으로 바뀌면 캐시를 버린다.
     @Nullable private static List<NotificationItem> cachedItems;
-    private static boolean cachedDemo;
+    @Nullable private static String cachedOwner;
 
     private final Api api;
+    private final TokenStore tokenStore;
 
     public NotificationRepository(@NonNull Context context) {
+        tokenStore = DessertApplication.container(context.getApplicationContext()).tokenStore;
         OkHttpClient http = new OkHttpClient.Builder()
-                .addInterceptor(new AuthInterceptor(
-                        DessertApplication.container(context.getApplicationContext()).tokenStore))
+                .addInterceptor(new AuthInterceptor(tokenStore))
                 .connectTimeout(CONNECT_TIMEOUT_SEC, TimeUnit.SECONDS)
                 .readTimeout(READ_TIMEOUT_SEC, TimeUnit.SECONDS)
                 .build();
@@ -89,49 +94,57 @@ public final class NotificationRepository {
                 .create(Api.class);
     }
 
-    /** 지난번에 받은 목록이 있으면 (화면을 바로 채울 때 사용). 없으면 null */
+    /** 지금 계정으로 지난번에 받은 목록 (화면을 바로 채울 때 사용). 없거나 다른 계정 것이면 null */
     @Nullable
-    public static List<NotificationItem> cached() {
-        return cachedItems;
+    public List<NotificationItem> cached() {
+        synchronized (NotificationRepository.class) {
+            if (cachedItems == null) return null;
+            if (!Objects.equals(cachedOwner, owner())) {   // 계정이 바뀜 → 이전 사용자 알림을 보여 주지 않는다
+                clearCache();
+                return null;
+            }
+            return cachedItems;
+        }
     }
 
-    public static boolean cachedIsDemo() {
-        return cachedDemo;
+    /** 로그아웃·계정 전환 때 불러 주면 이전 사용자의 알림 목록을 바로 지운다 */
+    public static synchronized void clearCache() {
+        cachedItems = null;
+        cachedOwner = null;
     }
 
     public void load(@NonNull ListListener listener) {
+        final String requestOwner = owner();
         api.list().enqueue(new Callback<NotificationItem.ListResponse>() {
             @Override
             public void onResponse(@NonNull Call<NotificationItem.ListResponse> call,
                                    @NonNull Response<NotificationItem.ListResponse> response) {
                 NotificationItem.ListResponse body = response.body();
                 if (response.isSuccessful() && body != null && body.notifications != null) {
-                    deliver(body.notifications, false, listener);
+                    synchronized (NotificationRepository.class) {
+                        // 응답이 오는 사이 계정이 바뀌었으면 저장하지 않는다
+                        if (Objects.equals(requestOwner, owner())) {
+                            cachedItems = body.notifications;
+                            cachedOwner = requestOwner;
+                        }
+                    }
+                    listener.onLoaded(body.notifications);
                 } else {
-                    deliverDemo(listener);
+                    listener.onFailed("알림을 불러오지 못했어요. (" + response.code() + ")");
                 }
             }
 
             @Override
             public void onFailure(@NonNull Call<NotificationItem.ListResponse> call, @NonNull Throwable t) {
-                deliverDemo(listener);
+                listener.onFailed("알림을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.");
             }
         });
     }
 
-    private static void deliver(List<NotificationItem> items, boolean demo, ListListener listener) {
-        cachedItems = items;
-        cachedDemo = demo;
-        listener.onLoaded(items, demo);
-    }
-
-    /** 예시 알림은 한 번만 만들어서, 읽음·수락 상태가 다시 들어와도 유지되게 한다. */
-    private static void deliverDemo(ListListener listener) {
-        if (cachedDemo && cachedItems != null) {
-            listener.onLoaded(cachedItems, true);
-            return;
-        }
-        deliver(demoItems(), true, listener);
+    /** 지금 로그인한 계정을 구분하는 값 (토큰). 로그인 전이면 null */
+    @Nullable
+    private String owner() {
+        return tokenStore.getAccessToken();
     }
 
     /** 읽음 처리는 실패해도 화면에는 읽음으로 보여준다 (다음에 다시 불러오면 서버 값으로 맞춰짐) */
@@ -183,26 +196,5 @@ public final class NotificationRepository {
             @Override public void onResponse(@NonNull Call<T> call, @NonNull Response<T> response) { }
             @Override public void onFailure(@NonNull Call<T> call, @NonNull Throwable t) { }
         };
-    }
-
-    /** 서버 알림 API가 생기기 전 예시 (Figma 알림 화면 내용) */
-    static List<NotificationItem> demoItems() {
-        LocalDateTime now = LocalDateTime.now();
-        List<NotificationItem> items = new ArrayList<>();
-        items.add(NotificationItem.of(-1, NotificationItem.FRIEND_REQUEST, NotificationItem.CATEGORY_ACTIVITY,
-                "새로운 친구 요청이 도착했어요", "소은님이 친구가 되고 싶어 해요.", null, false, true, now));
-        items.add(NotificationItem.of(-2, NotificationItem.LIKE, NotificationItem.CATEGORY_ACTIVITY,
-                "내 기록에 공감이 모였어요", "딸기 구름 케이크 기록에 하트 5개가 달렸어요.", null, true, false,
-                now.minusMinutes(30)));
-        items.add(NotificationItem.of(-3, NotificationItem.STICKER_SHARE, NotificationItem.CATEGORY_ACTIVITY,
-                "새 스티커를 받았어요", "까눌레 스티커가 도감에 추가됐어요.", null, true, false,
-                now.minusHours(2)));
-        items.add(NotificationItem.of(-4, NotificationItem.SYSTEM, NotificationItem.CATEGORY_NEWS,
-                "이번 주말, 연남동 디저트 산책 어때요?", "새로 발견한 카페를 만나보세요.", null, true, false,
-                now.minusDays(1)));
-        items.add(NotificationItem.of(-5, NotificationItem.SYSTEM, NotificationItem.CATEGORY_NEWS,
-                "디저트립에 오신 것을 환영해요", "첫 번째 달콤한 기록을 남겨보세요.", null, true, false,
-                now.minusDays(3)));
-        return items;
     }
 }

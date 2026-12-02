@@ -164,6 +164,8 @@ class NotificationAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
             case NotificationItem.COMMENT:
                 return R.drawable.ic_heart_line;
             case NotificationItem.STICKER_REQUEST:
+            case NotificationItem.STICKER_REQUEST_ACCEPT:
+            case NotificationItem.STICKER_REQUEST_REJECT:
             case NotificationItem.STICKER_SHARE:
                 return R.drawable.ic_book_open;
             default:

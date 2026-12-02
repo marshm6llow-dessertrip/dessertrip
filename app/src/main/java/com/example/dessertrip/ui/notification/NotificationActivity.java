@@ -7,6 +7,7 @@ import android.view.View;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 
 import androidx.appcompat.app.AppCompatActivity;
@@ -29,7 +30,8 @@ import java.util.Locale;
  * - 탭: 전체 / 활동(친구·좋아요·스티커) / 소식(공지·추천)
  * - "오늘" 알림은 아이콘 카드, 그 이전은 간단 카드. 안 읽은 알림은 분홍 배경(이전 알림은 빨간 점)
  * - 친구 요청·스티커 선물·스티커 요청은 카드를 누르면 팝업에서 수락/거절 (Figma "친구 수락 확인")
- * - 서버 알림 API가 아직 없으면 예시 알림을 보여준다 (NotificationRepository)
+ * - 불러오기에 실패하면 예시 알림 대신 안내 문구와 다시 시도를 보여준다 (NotificationRepository)
+ * - 수락·거절에 성공하면 목록을 다시 불러와 서버 상태(친구 요청 알림 삭제 등)를 바로 반영한다
  */
 public class NotificationActivity extends AppCompatActivity {
 
@@ -40,10 +42,11 @@ public class NotificationActivity extends AppCompatActivity {
     private NotificationRepository repository;
     private NotificationAdapter adapter;
     private final List<NotificationItem> allItems = new ArrayList<>();
-    private boolean demo;
     private int selectedTab = TAB_ALL;
     private TextView[] tabs;
     private View loading;
+    private TextView message;
+    private boolean loadedOnce;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -78,6 +81,8 @@ public class NotificationActivity extends AppCompatActivity {
             }
         });
         loading = findViewById(R.id.notification_loading);
+        message = findViewById(R.id.notification_message);
+        message.setOnClickListener(v -> { if (!loadedOnce) load(); });
         RecyclerView list = findViewById(R.id.notification_list);
         list.setLayoutManager(new LinearLayoutManager(this));
         list.setAdapter(adapter);
@@ -93,22 +98,42 @@ public class NotificationActivity extends AppCompatActivity {
     }
 
     private void load() {
-        // 지난번 목록이 있으면 바로 보여 주고 뒤에서 새로 받는다. 처음이면 로딩 표시.
-        List<NotificationItem> cached = NotificationRepository.cached();
+        // 이 계정으로 받은 지난 목록이 있으면 바로 보여 주고 뒤에서 새로 받는다. 처음이면 로딩 표시.
+        List<NotificationItem> cached = repository.cached();
         if (cached != null) {
-            showItems(cached, NotificationRepository.cachedIsDemo());
+            loadedOnce = true;
+            showItems(cached);
         } else {
+            message.setVisibility(View.GONE);
             loading.setVisibility(View.VISIBLE);
         }
-        repository.load((items, isDemo) -> {
-            if (isFinishing() || isDestroyed()) return;
-            loading.setVisibility(View.GONE);
-            showItems(items, isDemo);
+        repository.load(new NotificationRepository.ListListener() {
+            @Override
+            public void onLoaded(@NonNull List<NotificationItem> items) {
+                if (isFinishing() || isDestroyed()) return;
+                loading.setVisibility(View.GONE);
+                loadedOnce = true;
+                showItems(items);
+            }
+
+            @Override
+            public void onFailed(@NonNull String error) {
+                if (isFinishing() || isDestroyed()) return;
+                loading.setVisibility(View.GONE);
+                if (loadedOnce) {
+                    // 이미 목록이 보이고 있으면 그대로 두고 알리기만 한다
+                    Toast.makeText(NotificationActivity.this, error, Toast.LENGTH_SHORT).show();
+                } else {
+                    allItems.clear();
+                    render();
+                    message.setText(error + "\n\n눌러서 다시 시도");
+                    message.setVisibility(View.VISIBLE);
+                }
+            }
         });
     }
 
-    private void showItems(List<NotificationItem> items, boolean isDemo) {
-        demo = isDemo;
+    private void showItems(List<NotificationItem> items) {
         allItems.clear();
         allItems.addAll(items);
         render();
@@ -143,6 +168,13 @@ public class NotificationActivity extends AppCompatActivity {
             if (!item.read) hasUnread = true;
         }
         adapter.submit(shown, hasUnread);
+        if (loadedOnce) {
+            message.setVisibility(shown.isEmpty() ? View.VISIBLE : View.GONE);
+            if (shown.isEmpty()) {
+                message.setText(selectedTab == TAB_NEWS ? "새로운 소식이 없어요"
+                        : "아직 도착한 알림이 없어요\n최근 30일간의 알림을 확인할 수 있어요");
+            }
+        }
     }
 
     // ----- 동작 -----
@@ -170,7 +202,7 @@ public class NotificationActivity extends AppCompatActivity {
                 break;
             }
             default:
-                // 친구 요청·스티커는 카드의 수락/거절 버튼으로 처리
+                // 친구 요청·스티커 선물·요청은 팝업으로 처리, 스티커 요청 결과 알림은 읽음 처리만
                 break;
         }
     }
@@ -213,28 +245,26 @@ public class NotificationActivity extends AppCompatActivity {
     private void markRead(NotificationItem item) {
         if (item.read) return;
         item.read = true;
-        if (!demo) repository.markRead(item.id);
+        repository.markRead(item.id);
         render();
     }
 
     private void readAll() {
         for (NotificationItem item : allItems) item.read = true;
-        if (!demo) repository.markAllRead();
+        repository.markAllRead();
         render();
     }
 
     private void answer(NotificationItem item, boolean accept) {
-        String done = accept ? "수락했어요." : "거절했어요.";
-        if (demo) { // 예시 알림은 화면에서만 처리
-            applyAnswer(item, done);
-            return;
-        }
-        repository.answer(item, accept, (success, message) -> {
+        repository.answer(item, accept, (success, error) -> {
             if (isFinishing() || isDestroyed()) return;
             if (success) {
-                applyAnswer(item, done);
-            } else if (message != null) {
-                Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
+                // 화면에 먼저 반영하고, 서버 목록을 다시 받아 맞춘다
+                // (친구 요청 알림은 서버에서 지워지고, 스티커 알림은 버튼 없는 상태로 바뀐다)
+                applyAnswer(item, accept ? "수락했어요." : "거절했어요.");
+                load();
+            } else if (error != null) {
+                Toast.makeText(this, error, Toast.LENGTH_SHORT).show();
             }
         });
     }
@@ -243,7 +273,6 @@ public class NotificationActivity extends AppCompatActivity {
         item.actionable = false;
         item.read = true;
         item.body = (item.body == null || item.body.isEmpty() ? "" : item.body + " ") + done;
-        if (!demo) repository.markRead(item.id);
         render();
     }
 }

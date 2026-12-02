@@ -17,6 +17,8 @@ public class NotificationItem {
     public static final String FRIEND_REQUEST = "FRIEND_REQUEST";
     public static final String FRIEND_ACCEPT = "FRIEND_ACCEPT";
     public static final String STICKER_REQUEST = "STICKER_REQUEST";
+    public static final String STICKER_REQUEST_ACCEPT = "STICKER_REQUEST_ACCEPT"; // 내 스티커 요청이 수락됨
+    public static final String STICKER_REQUEST_REJECT = "STICKER_REQUEST_REJECT"; // 내 스티커 요청이 거절됨
     public static final String STICKER_SHARE = "STICKER_SHARE";
     public static final String LIKE = "LIKE";
     public static final String COMMENT = "COMMENT";
@@ -52,6 +54,8 @@ public class NotificationItem {
             case FRIEND_ACCEPT:
                 return "친구";
             case STICKER_REQUEST:
+            case STICKER_REQUEST_ACCEPT:
+            case STICKER_REQUEST_REJECT:
             case STICKER_SHARE:
                 return "스티커";
             case LIKE:
@@ -77,18 +81,4 @@ public class NotificationItem {
         }
     }
 
-    static NotificationItem of(int id, String type, String category, String title, String body,
-                               @Nullable Integer targetId, boolean read, boolean actionable, LocalDateTime time) {
-        NotificationItem item = new NotificationItem();
-        item.id = id;
-        item.type = type;
-        item.category = category;
-        item.title = title;
-        item.body = body;
-        item.targetId = targetId;
-        item.read = read;
-        item.actionable = actionable;
-        item.createdAt = time.withNano(0).toString();
-        return item;
-    }
 }
