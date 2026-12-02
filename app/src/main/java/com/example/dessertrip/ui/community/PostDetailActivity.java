@@ -1,5 +1,6 @@
 package com.example.dessertrip.ui.community;
 
+import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -8,6 +9,7 @@ import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -111,6 +113,17 @@ public class PostDetailActivity extends AppCompatActivity {
         if (postId == -1) return;
         loadPostDetail();
         loadComments();
+    }
+
+    private void showKeyboard(View view) {
+        if (view == null) return;
+        view.post(() -> {
+            view.requestFocus();
+            InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+            if (imm != null) {
+                imm.showSoftInput(view, InputMethodManager.SHOW_IMPLICIT);
+            }
+        });
     }
 
     private void loadPostDetail() {
@@ -470,7 +483,7 @@ public class PostDetailActivity extends AppCompatActivity {
                 if (etComment != null) {
                     etComment.setText("");
                     etComment.setHint((item.userName != null ? item.userName : "익명") + "님에게 답글 입력 중 (취소하려면 빈 칸 전송)");
-                    etComment.requestFocus();
+                    showKeyboard(etComment);
                 }
             });
             actionBar.addView(tvReply);
@@ -491,7 +504,7 @@ public class PostDetailActivity extends AppCompatActivity {
             etComment.setHint("댓글 수정 중 (취소하려면 빈 칸 전송)");
             etComment.setText(current);
             etComment.setSelection(current.length());
-            etComment.requestFocus();
+            showKeyboard(etComment);
         }
     }
 
