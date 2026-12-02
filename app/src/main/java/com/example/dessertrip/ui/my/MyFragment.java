@@ -23,6 +23,7 @@ import androidx.fragment.app.Fragment;
 
 import com.bumptech.glide.Glide;
 import com.example.dessertrip.R;
+import com.example.dessertrip.ui.cafe.register.CafeRegisterActivity;
 import com.example.dessertrip.ui.collect.DessertApplication;
 import com.example.dessertrip.ui.collect.core.network.ApiCallback;
 import com.example.dessertrip.ui.collect.core.network.ApiError;
@@ -86,7 +87,7 @@ public class MyFragment extends Fragment {
         });
 
         view.findViewById(R.id.btn_my_notification).setOnClickListener(v -> openNotifications());
-        view.findViewById(R.id.btn_my_settings).setOnClickListener(v -> comingSoon("설정"));
+        view.findViewById(R.id.btn_my_settings).setOnClickListener(this::showSettingsMenu);
         view.findViewById(R.id.btn_my_edit).setOnClickListener(v -> comingSoon("프로필 편집"));
         view.findViewById(R.id.btn_my_archive).setOnClickListener(v -> openArchiveTab());
         view.findViewById(R.id.tab_my_posts).setOnClickListener(v -> selectTab(TAB_POSTS));
@@ -393,6 +394,22 @@ public class MyFragment extends Fragment {
         } catch (ActivityNotFoundException e) {
             comingSoon("알림");
         }
+    }
+
+    /** 설정 버튼: 카페 등록 문의 / (설정 화면은 준비 중) */
+    private void showSettingsMenu(View anchor) {
+        PopupMenu menu = new PopupMenu(requireContext(), anchor);
+        menu.getMenu().add(0, 1, 0, "카페 등록 문의 (사장님)");
+        menu.getMenu().add(0, 2, 1, "설정");
+        menu.setOnMenuItemClickListener(item -> {
+            if (item.getItemId() == 1) {
+                startActivity(new Intent(requireContext(), CafeRegisterActivity.class));
+            } else {
+                comingSoon("설정");
+            }
+            return true;
+        });
+        menu.show();
     }
 
     private void comingSoon(String what) {

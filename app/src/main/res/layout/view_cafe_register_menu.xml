@@ -1,0 +1,236 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 카페 등록 2단계: 메뉴 등록 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <TextView
+        style="@style/RegisterTitle"
+        android:text="대표 디저트를 담아주세요" />
+
+    <TextView
+        style="@style/RegisterSubtitle"
+        android:text="메뉴 사진과 가격을 등록하면 손님이 찾기 쉬워져요." />
+
+    <!-- 이미 담은 메뉴 (탭: 대표로 / 수정 / 삭제) -->
+    <LinearLayout
+        android:id="@+id/reg_menu_list"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:orientation="vertical"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/reg_menu_form_title"
+        style="@style/RegisterLabel"
+        android:layout_marginTop="20dp"
+        android:text="새 메뉴"
+        android:visibility="gone" />
+
+    <!-- 메뉴 사진 -->
+    <LinearLayout
+        android:id="@+id/reg_menu_photo_card"
+        android:layout_width="match_parent"
+        android:layout_height="126dp"
+        android:layout_marginTop="20dp"
+        android:background="@drawable/bg_register_card"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="10dp">
+
+        <FrameLayout
+            android:layout_width="123dp"
+            android:layout_height="106dp"
+            android:background="@drawable/bg_register_photo">
+
+            <ImageView
+                android:id="@+id/reg_menu_photo_empty"
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_image_plus" />
+
+            <ImageView
+                android:id="@+id/reg_menu_photo"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:contentDescription="메뉴 사진"
+                android:scaleType="centerCrop"
+                android:visibility="gone" />
+        </FrameLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginStart="16dp"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:paddingTop="6dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="메뉴 사진 *"
+                android:textColor="@color/text_primary"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="디저트가 잘 보이는 사진을\n등록해 주세요."
+                android:textColor="@color/text_secondary"
+                android:textSize="11sp" />
+
+            <View
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:layout_weight="1" />
+
+            <TextView
+                android:id="@+id/reg_menu_photo_action"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="사진 추가  +"
+                android:textColor="@color/primary"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/reg_menu_photo_error"
+        style="@style/RegisterError" />
+
+    <TextView
+        style="@style/RegisterLabel"
+        android:text="메뉴 이름 *" />
+
+    <EditText
+        android:id="@+id/reg_menu_name"
+        style="@style/RegisterInput"
+        android:hint="딸기 구름 케이크"
+        android:maxLength="50" />
+
+    <TextView
+        android:id="@+id/reg_menu_name_error"
+        style="@style/RegisterError" />
+
+    <TextView
+        style="@style/RegisterLabel"
+        android:text="카테고리 *" />
+
+    <LinearLayout
+        android:id="@+id/reg_menu_categories"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+
+        <TextView
+            style="@style/RegisterChip"
+            android:text="케이크" />
+
+        <TextView
+            style="@style/RegisterChip"
+            android:layout_marginStart="10dp"
+            android:text="까눌레" />
+
+        <TextView
+            style="@style/RegisterChip"
+            android:layout_marginStart="10dp"
+            android:text="빵" />
+
+        <TextView
+            style="@style/RegisterChip"
+            android:layout_marginStart="10dp"
+            android:text="기타" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/reg_menu_category_error"
+        style="@style/RegisterError" />
+
+    <TextView
+        style="@style/RegisterLabel"
+        android:text="가격 *" />
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+
+        <EditText
+            android:id="@+id/reg_menu_price"
+            style="@style/RegisterInput"
+            android:hint="8,500"
+            android:inputType="number"
+            android:maxLength="10"
+            android:paddingEnd="44dp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="end|center_vertical"
+            android:layout_marginEnd="20dp"
+            android:text="원"
+            android:textColor="@color/text_secondary"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+    </FrameLayout>
+
+    <TextView
+        android:id="@+id/reg_menu_price_error"
+        style="@style/RegisterError" />
+
+    <TextView
+        style="@style/RegisterLabel"
+        android:text="메뉴 설명" />
+
+    <EditText
+        android:id="@+id/reg_menu_desc"
+        style="@style/RegisterInput"
+        android:layout_height="76dp"
+        android:gravity="top|start"
+        android:hint="폭신한 시트에 생딸기와 부드러운 생크림을 담았어요."
+        android:imeOptions="actionDone"
+        android:inputType="textMultiLine"
+        android:maxLength="100"
+        android:maxLines="3"
+        android:paddingTop="15dp"
+        android:paddingBottom="12dp" />
+
+    <CheckBox
+        android:id="@+id/reg_menu_signature"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:button="@drawable/bg_register_checkbox"
+        android:paddingStart="8dp"
+        android:text="이 메뉴를 대표 메뉴로 설정"
+        android:textColor="@color/text_primary"
+        android:textSize="12sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/btn_reg_menu_add"
+        android:layout_width="match_parent"
+        android:layout_height="54dp"
+        android:layout_marginTop="20dp"
+        android:background="@drawable/bg_register_button_outline"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center"
+        android:text="+  메뉴 추가하기"
+        android:textColor="@color/text_primary"
+        android:textSize="14sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/reg_menu_list_error"
+        style="@style/RegisterError" />
+</LinearLayout>

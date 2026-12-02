@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 카페 등록 문의 전용 체크박스 (체크하면 흰 체크 표시가 보인다) -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@drawable/ic_register_checkbox_on" android:state_checked="true" />
+    <item android:drawable="@drawable/ic_register_checkbox_off" />
+</selector>

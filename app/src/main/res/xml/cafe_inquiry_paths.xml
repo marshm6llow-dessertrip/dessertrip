@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 카페 등록 문의 메일에 첨부할 사진(앱 캐시에 줄여서 저장한 사본)만 메일 앱에 공유한다 -->
+<paths>
+    <cache-path name="cafe_inquiry" path="cafe_inquiry/" />
+</paths>
