@@ -1,8 +1,15 @@
 package com.example.dessertrip.ui.community;
 
 import android.content.Intent;
+import android.graphics.Color;
+import android.graphics.Typeface;
 import android.os.Bundle;
+import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
+import android.widget.EditText;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.PopupMenu;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -10,22 +17,42 @@ import android.widget.Toast;
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
+import com.bumptech.glide.Glide;
+import com.example.dessertrip.BuildConfig;
 import com.example.dessertrip.R;
 import com.example.dessertrip.ui.collect.DessertApplication;
 import com.example.dessertrip.ui.collect.core.network.ApiCallback;
 import com.example.dessertrip.ui.collect.core.network.ApiError;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
 public class PostDetailActivity extends AppCompatActivity {
 
     public static final int CATEGORY_FREE = 1;   // 자유게시글
-    public static final int CATEGORY_NOTE = 2;   // 테이스팅 노트 공유글
+    public static final int CATEGORY_NOTE = 3;   // 테이스팅 노트 공유글
 
     private int postId;
     private int categoryId;
+    private boolean isLiked = false;
+    private boolean isBookmarked = false;
+    private Integer replyTargetCommentId = null;
+    private Integer editTargetCommentId = null;
+
+    private ImageView ivLike;
+    private TextView tvLikeCount;
+    private TextView tvCommentCount;
+    private TextView tvBookmarkBtn;
+    private EditText etComment;
+    private TextView btnSubmitComment;
+    private LinearLayout layoutComments;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -47,8 +74,26 @@ public class PostDetailActivity extends AppCompatActivity {
             return insets;
         });
 
+        ivLike = findViewById(R.id.iv_like);
+        tvLikeCount = findViewById(R.id.tv_like_count);
+        tvCommentCount = findViewById(R.id.tv_comment_count);
+        etComment = findViewById(R.id.et_comment);
+        btnSubmitComment = findViewById(R.id.tv_comment_submit);
+        layoutComments = findViewById(R.id.layout_comments);
+
         findViewById(R.id.tv_back).setOnClickListener(v -> finish());
-        findViewById(R.id.tv_menu).setOnClickListener(this::showMenu);
+        findViewById(R.id.tv_menu).setOnClickListener(v -> showMenu(v));
+
+        setupBookmarkButton();
+
+        if (ivLike != null) {
+            ivLike.setOnClickListener(v -> onTogglePostLike());
+        }
+
+        if (btnSubmitComment != null) {
+            btnSubmitComment.setOnClickListener(v -> submitComment());
+        }
+
         View btnStore = findViewById(R.id.tv_store_info);
         if (btnStore != null) {
             btnStore.setOnClickListener(v ->
@@ -56,11 +101,32 @@ public class PostDetailActivity extends AppCompatActivity {
         }
     }
 
+    private void setupBookmarkButton() {
+        LinearLayout header = findViewById(R.id.layout_header);
+        View tvMenu = findViewById(R.id.tv_menu);
+        if (header == null || tvMenu == null) return;
+
+        tvBookmarkBtn = new TextView(this);
+        tvBookmarkBtn.setLayoutParams(new LinearLayout.LayoutParams(dp(40), ViewGroup.LayoutParams.MATCH_PARENT));
+        tvBookmarkBtn.setGravity(Gravity.CENTER);
+        tvBookmarkBtn.setTextSize(20f);
+        tvBookmarkBtn.setText("☆");
+        tvBookmarkBtn.setTextColor(ContextCompat.getColor(this, R.color.text_primary));
+        tvBookmarkBtn.setOnClickListener(v -> onToggleBookmark());
+
+        int menuIndex = header.indexOfChild(tvMenu);
+        header.addView(tvBookmarkBtn, Math.max(0, menuIndex));
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
         if (postId == -1) return;
+        loadPostDetail();
+        loadComments();
+    }
 
+    private void loadPostDetail() {
         DessertApplication.container(this).postRepository.getDetail(postId, new ApiCallback<Post>() {
             @Override
             public void onSuccess(Post post) {
@@ -68,19 +134,46 @@ public class PostDetailActivity extends AppCompatActivity {
                     finish();
                     return;
                 }
-                // 자유게시글용 ID
+                categoryId = post.getPost_category_id();
                 setTextIfExists(R.id.tv_post_title, post.getPost_title());
                 setTextIfExists(R.id.tv_post_content, post.getPost_content());
-
-                // 테이스팅 노트 공유글용 ID
                 setTextIfExists(R.id.tv_dessert_name, post.getPost_title());
                 setTextIfExists(R.id.tv_tasting_review, post.getPost_content());
 
-                // 공통 영역
                 setTextIfExists(R.id.tv_author_nickname, post.getAuthor_name());
                 setTextIfExists(R.id.tv_post_date, post.getCreated_at());
                 setTextIfExists(R.id.tv_like_count, String.valueOf(post.getLike_count()));
                 setTextIfExists(R.id.tv_comment_count, String.valueOf(post.getComment_count()));
+
+                isLiked = post.isIs_liked();
+                isBookmarked = post.isIs_bookmarked();
+                updateLikeUi();
+                updateBookmarkUi();
+
+                if (post.getRating() != null) {
+                    double r = post.getRating();
+                    setTextIfExists(R.id.tv_rating_number, String.valueOf(r));
+                    int fullStars = (int) Math.round(r);
+                    StringBuilder sb = new StringBuilder();
+                    for (int i = 0; i < 5; i++) {
+                        sb.append(i < fullStars ? "★" : "☆");
+                    }
+                    setTextIfExists(R.id.tv_dessert_rating, sb.toString());
+                }
+
+                ImageView ivPostImage = findViewById(R.id.iv_post_image);
+                if (ivPostImage != null) {
+                    List<String> images = post.getImages();
+                    if (images != null && !images.isEmpty() && images.get(0) != null && !images.get(0).isEmpty()) {
+                        String url = resolveImageUrl(images.get(0));
+                        ivPostImage.setVisibility(View.VISIBLE);
+                        Glide.with(PostDetailActivity.this)
+                                .load(url)
+                                .into(ivPostImage);
+                    } else {
+                        ivPostImage.setVisibility(View.GONE);
+                    }
+                }
             }
 
             @Override
@@ -88,6 +181,357 @@ public class PostDetailActivity extends AppCompatActivity {
                 Toast.makeText(PostDetailActivity.this, error.userMessage, Toast.LENGTH_SHORT).show();
             }
         });
+    }
+
+    private String resolveImageUrl(String raw) {
+        if (raw.startsWith("http://") || raw.startsWith("https://")) {
+            return raw;
+        }
+        String base = BuildConfig.BASE_URL;
+        if (base.endsWith("/") && raw.startsWith("/")) {
+            return base + raw.substring(1);
+        }
+        return base + raw;
+    }
+
+    private void updateLikeUi() {
+        if (ivLike == null) return;
+        if (isLiked) {
+            ivLike.setColorFilter(Color.parseColor("#E85D75"));
+        } else {
+            ivLike.setColorFilter(ContextCompat.getColor(this, R.color.text_secondary));
+        }
+    }
+
+    private void updateBookmarkUi() {
+        if (tvBookmarkBtn == null) return;
+        if (isBookmarked) {
+            tvBookmarkBtn.setText("★");
+            tvBookmarkBtn.setTextColor(ContextCompat.getColor(this, R.color.primary));
+        } else {
+            tvBookmarkBtn.setText("☆");
+            tvBookmarkBtn.setTextColor(ContextCompat.getColor(this, R.color.text_primary));
+        }
+    }
+
+    private void onTogglePostLike() {
+        if (postId == -1) return;
+        DessertApplication.container(this).postRepository.toggleLike(postId, isLiked,
+                new ApiCallback<CommunityApi.LikeResponse>() {
+                    @Override
+                    public void onSuccess(CommunityApi.LikeResponse res) {
+                        if (res == null) return;
+                        isLiked = res.isLiked;
+                        updateLikeUi();
+                        if (tvLikeCount != null) {
+                            tvLikeCount.setText(String.valueOf(res.likeCount));
+                        }
+                    }
+
+                    @Override
+                    public void onError(ApiError error) {
+                        Toast.makeText(PostDetailActivity.this, error.userMessage, Toast.LENGTH_SHORT).show();
+                    }
+                });
+    }
+
+    private void onToggleBookmark() {
+        if (postId == -1) return;
+        DessertApplication.container(this).postRepository.toggleBookmark(postId, isBookmarked,
+                new ApiCallback<CommunityApi.BookmarkResponse>() {
+                    @Override
+                    public void onSuccess(CommunityApi.BookmarkResponse res) {
+                        if (res == null) return;
+                        isBookmarked = res.isBookmarked;
+                        updateBookmarkUi();
+                        Toast.makeText(PostDetailActivity.this,
+                                isBookmarked ? "게시글을 북마크했어요" : "북마크를 해제했어요",
+                                Toast.LENGTH_SHORT).show();
+                    }
+
+                    @Override
+                    public void onError(ApiError error) {
+                        Toast.makeText(PostDetailActivity.this, error.userMessage, Toast.LENGTH_SHORT).show();
+                    }
+                });
+    }
+
+    private void loadComments() {
+        if (postId == -1 || layoutComments == null) return;
+        DessertApplication.container(this).postRepository.getComments(postId,
+                new ApiCallback<List<CommunityApi.CommentItemDto>>() {
+                    @Override
+                    public void onSuccess(List<CommunityApi.CommentItemDto> comments) {
+                        renderComments(comments);
+                    }
+
+                    @Override
+                    public void onError(ApiError error) {
+                    }
+                });
+    }
+
+    private void renderComments(List<CommunityApi.CommentItemDto> comments) {
+        if (layoutComments == null) return;
+        layoutComments.removeAllViews();
+
+        int totalCount = comments != null ? comments.size() : 0;
+        if (tvCommentCount != null) {
+            tvCommentCount.setText(String.valueOf(totalCount));
+        }
+
+        TextView sectionTitle = new TextView(this);
+        sectionTitle.setText("댓글 " + totalCount + "개");
+        sectionTitle.setTextColor(ContextCompat.getColor(this, R.color.text_primary));
+        sectionTitle.setTextSize(16f);
+        sectionTitle.setTypeface(null, Typeface.BOLD);
+        LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        titleParams.bottomMargin = dp(12);
+        sectionTitle.setLayoutParams(titleParams);
+        layoutComments.addView(sectionTitle);
+
+        if (comments == null || comments.isEmpty()) {
+            TextView empty = new TextView(this);
+            empty.setText("첫 번째 댓글을 남겨보세요.");
+            empty.setTextColor(ContextCompat.getColor(this, R.color.text_secondary));
+            empty.setTextSize(13f);
+            empty.setPadding(0, dp(16), 0, dp(16));
+            layoutComments.addView(empty);
+            return;
+        }
+
+        List<CommunityApi.CommentItemDto> parents = new ArrayList<>();
+        Map<Integer, List<CommunityApi.CommentItemDto>> childrenMap = new HashMap<>();
+
+        for (CommunityApi.CommentItemDto c : comments) {
+            if (c.parentCommentId == null) {
+                parents.add(c);
+            } else {
+                childrenMap.computeIfAbsent(c.parentCommentId, k -> new ArrayList<>()).add(c);
+            }
+        }
+
+        for (CommunityApi.CommentItemDto parent : parents) {
+            layoutComments.addView(createCommentRow(parent, false));
+            List<CommunityApi.CommentItemDto> replies = childrenMap.get(parent.commentId);
+            if (replies != null) {
+                for (CommunityApi.CommentItemDto reply : replies) {
+                    layoutComments.addView(createCommentRow(reply, true));
+                }
+            }
+        }
+    }
+
+    private View createCommentRow(CommunityApi.CommentItemDto item, boolean isReply) {
+        PostRepository repo = DessertApplication.container(this).postRepository;
+
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        rowParams.bottomMargin = dp(14);
+        if (isReply) {
+            rowParams.setMarginStart(dp(28));
+        }
+        row.setLayoutParams(rowParams);
+
+        LinearLayout topBar = new LinearLayout(this);
+        topBar.setOrientation(LinearLayout.HORIZONTAL);
+        topBar.setGravity(Gravity.CENTER_VERTICAL);
+
+        TextView tvAuthor = new TextView(this);
+        tvAuthor.setText(item.userName != null ? item.userName : "익명");
+        tvAuthor.setTextColor(ContextCompat.getColor(this, R.color.text_primary));
+        tvAuthor.setTextSize(13f);
+        tvAuthor.setTypeface(null, Typeface.BOLD);
+        topBar.addView(tvAuthor);
+
+        TextView tvDate = new TextView(this);
+        tvDate.setText("  " + repo.formatDate(item.createdAt));
+        tvDate.setTextColor(ContextCompat.getColor(this, R.color.text_secondary));
+        tvDate.setTextSize(11f);
+        LinearLayout.LayoutParams dateParams = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        tvDate.setLayoutParams(dateParams);
+        topBar.addView(tvDate);
+
+        TextView tvEdit = new TextView(this);
+        tvEdit.setText("수정");
+        tvEdit.setTextColor(ContextCompat.getColor(this, R.color.text_secondary));
+        tvEdit.setTextSize(11f);
+        tvEdit.setPadding(dp(8), dp(2), dp(4), dp(2));
+        tvEdit.setOnClickListener(v -> startEditComment(item));
+        topBar.addView(tvEdit);
+
+        TextView tvDelete = new TextView(this);
+        tvDelete.setText("삭제");
+        tvDelete.setTextColor(ContextCompat.getColor(this, R.color.text_secondary));
+        tvDelete.setTextSize(11f);
+        tvDelete.setPadding(dp(4), dp(2), 0, dp(2));
+        tvDelete.setOnClickListener(v -> confirmDeleteComment(item.commentId));
+        topBar.addView(tvDelete);
+
+        row.addView(topBar);
+
+        TextView tvBody = new TextView(this);
+        tvBody.setText(item.commentText != null ? item.commentText : "");
+        tvBody.setTextColor(ContextCompat.getColor(this, R.color.text_primary));
+        tvBody.setTextSize(13f);
+        LinearLayout.LayoutParams bodyParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        bodyParams.topMargin = dp(4);
+        tvBody.setLayoutParams(bodyParams);
+        row.addView(tvBody);
+
+        LinearLayout actionBar = new LinearLayout(this);
+        actionBar.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams actionParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        actionParams.topMargin = dp(6);
+        actionBar.setLayoutParams(actionParams);
+
+        TextView tvCommentLike = new TextView(this);
+        tvCommentLike.setText((item.isLiked ? "♥ " : "♡ ") + item.likeCount);
+        tvCommentLike.setTextColor(item.isLiked
+                ? Color.parseColor("#E85D75")
+                : ContextCompat.getColor(this, R.color.text_secondary));
+        tvCommentLike.setTextSize(11f);
+        tvCommentLike.setOnClickListener(v ->
+                repo.toggleCommentLike(item.commentId, item.isLiked, new ApiCallback<CommunityApi.CommentLikeResponse>() {
+                    @Override
+                    public void onSuccess(CommunityApi.CommentLikeResponse res) {
+                        loadComments();
+                    }
+
+                    @Override
+                    public void onError(ApiError error) {
+                        Toast.makeText(PostDetailActivity.this, error.userMessage, Toast.LENGTH_SHORT).show();
+                    }
+                }));
+        actionBar.addView(tvCommentLike);
+
+        if (!isReply) {
+            TextView tvReply = new TextView(this);
+            tvReply.setText("   답글 달기");
+            tvReply.setTextColor(ContextCompat.getColor(this, R.color.text_secondary));
+            tvReply.setTextSize(11f);
+            tvReply.setTypeface(null, Typeface.BOLD);
+            tvReply.setOnClickListener(v -> {
+                editTargetCommentId = null;
+                replyTargetCommentId = item.commentId;
+                if (btnSubmitComment != null) btnSubmitComment.setText("등록");
+                if (etComment != null) {
+                    etComment.setText("");
+                    etComment.setHint((item.userName != null ? item.userName : "익명") + "님에게 답글 입력 중 (취소하려면 빈 칸 전송)");
+                    etComment.requestFocus();
+                }
+            });
+            actionBar.addView(tvReply);
+        }
+
+        row.addView(actionBar);
+        return row;
+    }
+
+    private void startEditComment(CommunityApi.CommentItemDto item) {
+        replyTargetCommentId = null;
+        editTargetCommentId = item.commentId;
+        if (btnSubmitComment != null) {
+            btnSubmitComment.setText("수정");
+        }
+        if (etComment != null) {
+            String current = item.commentText != null ? item.commentText : "";
+            etComment.setHint("댓글 수정 중 (취소하려면 빈 칸 전송)");
+            etComment.setText(current);
+            etComment.setSelection(current.length());
+            etComment.requestFocus();
+        }
+    }
+
+    private void resetCommentInput() {
+        replyTargetCommentId = null;
+        editTargetCommentId = null;
+        if (btnSubmitComment != null) {
+            btnSubmitComment.setText("등록");
+        }
+        if (etComment != null) {
+            etComment.setText("");
+            etComment.setHint("댓글을 입력하세요");
+        }
+    }
+
+    private void submitComment() {
+        if (postId == -1 || etComment == null) return;
+        String text = etComment.getText().toString().trim();
+        if (text.isEmpty()) {
+            if (editTargetCommentId != null) {
+                resetCommentInput();
+                Toast.makeText(this, "댓글 수정을 취소했어요", Toast.LENGTH_SHORT).show();
+            } else if (replyTargetCommentId != null) {
+                resetCommentInput();
+                Toast.makeText(this, "답글 작성을 취소했어요", Toast.LENGTH_SHORT).show();
+            } else {
+                Toast.makeText(this, "댓글 내용을 입력해 주세요", Toast.LENGTH_SHORT).show();
+            }
+            return;
+        }
+
+        PostRepository repo = DessertApplication.container(this).postRepository;
+
+        if (editTargetCommentId != null) {
+            repo.updateComment(editTargetCommentId, text, new ApiCallback<CommunityApi.CommentItemDto>() {
+                @Override
+                public void onSuccess(CommunityApi.CommentItemDto updated) {
+                    resetCommentInput();
+                    Toast.makeText(PostDetailActivity.this, "댓글을 수정했어요", Toast.LENGTH_SHORT).show();
+                    loadComments();
+                }
+
+                @Override
+                public void onError(ApiError error) {
+                    Toast.makeText(PostDetailActivity.this, error.userMessage, Toast.LENGTH_SHORT).show();
+                }
+            });
+            return;
+        }
+
+        repo.addComment(postId, text, replyTargetCommentId,
+                new ApiCallback<CommunityApi.CommentItemDto>() {
+                    @Override
+                    public void onSuccess(CommunityApi.CommentItemDto created) {
+                        resetCommentInput();
+                        loadComments();
+                    }
+
+                    @Override
+                    public void onError(ApiError error) {
+                        Toast.makeText(PostDetailActivity.this, error.userMessage, Toast.LENGTH_SHORT).show();
+                    }
+                });
+    }
+
+    private void confirmDeleteComment(int commentId) {
+        new AlertDialog.Builder(this)
+                .setMessage("댓글을 삭제하시겠습니까?")
+                .setNegativeButton("취소", null)
+                .setPositiveButton("삭제", (d, w) ->
+                        DessertApplication.container(this).postRepository.deleteComment(commentId,
+                                new ApiCallback<Void>() {
+                                    @Override
+                                    public void onSuccess(Void ignored) {
+                                        if (editTargetCommentId != null && editTargetCommentId == commentId) {
+                                            resetCommentInput();
+                                        }
+                                        loadComments();
+                                    }
+
+                                    @Override
+                                    public void onError(ApiError error) {
+                                        Toast.makeText(PostDetailActivity.this, error.userMessage, Toast.LENGTH_SHORT).show();
+                                    }
+                                }))
+                .show();
     }
 
     private void setTextIfExists(int viewId, String text) {
@@ -102,9 +546,7 @@ public class PostDetailActivity extends AppCompatActivity {
         popup.getMenu().add(0, 1, 0, "게시물 수정");
         popup.getMenu().add(0, 2, 1, "게시물 삭제");
         popup.setOnMenuItemClickListener(item -> {
-            if (categoryId == CATEGORY_NOTE) {
-                showNoteGuideDialog();
-            } else if (postId == -1) {
+            if (postId == -1) {
                 Toast.makeText(this, "확인용 화면이라 수정·삭제할 수 없어요", Toast.LENGTH_SHORT).show();
             } else if (item.getItemId() == 1) {
                 Intent intent = new Intent(this, PostWriteActivity.class);
@@ -139,13 +581,7 @@ public class PostDetailActivity extends AppCompatActivity {
                 .show();
     }
 
-    private void showNoteGuideDialog() {
-        new AlertDialog.Builder(this)
-                .setMessage("테이스팅 노트로 작성한 글은 도감에서 수정/삭제할 수 있어요.")
-                .setNegativeButton("확인", null)
-                .setPositiveButton("도감으로 이동", (d, w) -> {
-                    // TODO: 도감 화면 연결 후 이동 코드 추가
-                })
-                .show();
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
     }
 }

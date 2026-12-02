@@ -7,6 +7,7 @@ import com.dessertrip.dessertrip_backend.dto.collect.CommentLikeResponse;
 import com.dessertrip.dessertrip_backend.dto.collect.CommentListResponse;
 import com.dessertrip.dessertrip_backend.dto.collect.CommentListResponse.CommentItem;
 import com.dessertrip.dessertrip_backend.dto.collect.CommentResponse;
+import com.dessertrip.dessertrip_backend.dto.collect.CommentUpdateRequest;
 import com.dessertrip.dessertrip_backend.entity.collect.Comment;
 import com.dessertrip.dessertrip_backend.entity.collect.CommentLike;
 import com.dessertrip.dessertrip_backend.entity.collect.User;
@@ -144,6 +145,40 @@ public class CommentService {
                 0L,
                 false,
                 saved.getCreatedAt() != null ? saved.getCreatedAt() : LocalDateTime.now()
+        );
+    }
+
+    /** 댓글·답글 수정 */
+    @Transactional
+    public CommentResponse updateComment(Integer commentId, CommentUpdateRequest request) {
+        User me = currentUser.get();
+
+        if (request == null || request.getCommentText() == null || request.getCommentText().isBlank()) {
+            throw ApiException.ofField(ErrorCode.VALIDATION_FAILED, "comment_text", "댓글 내용은 필수입니다.");
+        }
+
+        Comment comment = commentRepository.findById(commentId)
+                .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "댓글을 찾을 수 없습니다."));
+
+        if (!comment.getUserId().equals(me.getId())) {
+            throw new ApiException(ErrorCode.FORBIDDEN, "본인이 작성한 댓글만 수정할 수 있습니다.");
+        }
+
+        comment.setCommentText(request.getCommentText().trim());
+
+        long likeCount = commentLikeRepository.countByCommentId(commentId);
+        boolean isLiked = commentLikeRepository.existsByUserIdAndCommentId(me.getId(), commentId);
+
+        return new CommentResponse(
+                comment.getId(),
+                comment.getPostId(),
+                comment.getParentCommentId(),
+                me.getId(),
+                me.getName(),
+                comment.getCommentText(),
+                likeCount,
+                isLiked,
+                comment.getCreatedAt() != null ? comment.getCreatedAt() : LocalDateTime.now()
         );
     }
 

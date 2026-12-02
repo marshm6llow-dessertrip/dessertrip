@@ -51,6 +51,10 @@ public class Comment {
     public Integer getPostId() { return postId; }
     public Integer getParentCommentId() { return parentCommentId; }
     public String getCommentText() { return commentText; }
+
+    public void setCommentText(String commentText) {
+        this.commentText = commentText;
+    }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public LocalDateTime getUpdatedAt() { return updatedAt; }
     public LocalDateTime getDeletedAt() { return deletedAt; }

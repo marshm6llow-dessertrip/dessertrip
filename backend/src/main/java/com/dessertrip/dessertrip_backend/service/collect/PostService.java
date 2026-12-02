@@ -207,10 +207,6 @@ public class PostService {
             throw new ApiException(ErrorCode.FORBIDDEN, "본인이 작성한 게시글만 수정할 수 있습니다.");
         }
 
-        if (!post.getPostCategory().getId().equals(1) || post.getDessertId() != null) {
-            throw new ApiException(ErrorCode.VALIDATION_FAILED, "테이스팅 노트 공유 게시글은 커뮤니티에서 수정할 수 없습니다.");
-        }
-
         if (request != null && request.getPostTitle() != null && request.getPostTitle().isBlank()) {
             throw ApiException.ofField(ErrorCode.VALIDATION_FAILED, "post_title", "게시글 제목은 비워둘 수 없습니다.");
         }
@@ -277,9 +273,6 @@ public class PostService {
 
         if (!post.getUserId().equals(userId)) {
             throw new ApiException(ErrorCode.FORBIDDEN, "본인이 작성한 게시글만 삭제할 수 있습니다.");
-        }
-        if (!post.getPostCategory().getId().equals(1) || post.getDessertId() != null) {
-            throw new ApiException(ErrorCode.FORBIDDEN, "테이스팅 노트 공유 게시글은 커뮤니티에서 삭제할 수 없습니다.");
         }
 
         postRepository.delete(post);

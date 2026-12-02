@@ -10,6 +10,7 @@ import java.util.Collections;
 import java.util.List;
 
 import okhttp3.MediaType;
+import okhttp3.MultipartBody;
 import okhttp3.RequestBody;
 
 public class PostRepository {
@@ -24,7 +25,7 @@ public class PostRepository {
         this.gson = gson;
     }
 
-    private String formatDate(String raw) {
+    public String formatDate(String raw) {
         if (raw == null || raw.isEmpty()) return "";
         if (raw.length() >= 10) {
             return raw.substring(0, 10).replace("-", ".");
@@ -82,7 +83,11 @@ public class PostRepository {
                         author,
                         d.likeCount,
                         d.commentCount,
-                        formatDate(d.createdAt)
+                        formatDate(d.createdAt),
+                        d.isLiked,
+                        d.isBookmarked,
+                        d.rating,
+                        d.images
                 ));
             }
 
@@ -94,11 +99,16 @@ public class PostRepository {
     }
 
     public void add(String title, String content, ApiCallback<Post> callback) {
+        addWithPhotos(title, content, Collections.emptyList(), callback);
+    }
+
+    public void addWithPhotos(String title, String content, List<MultipartBody.Part> photos, ApiCallback<Post> callback) {
         RequestBody body = RequestBody.create(
                 gson.toJson(new CommunityApi.PostWriteRequest(title, content)),
                 MediaType.parse("application/json")
         );
-        parser.enqueue(api.createPost(body, Collections.emptyList()), new ApiCallback<CommunityApi.PostDetailDto>() {
+        List<MultipartBody.Part> safePhotos = (photos != null) ? photos : Collections.emptyList();
+        parser.enqueue(api.createPost(body, safePhotos), new ApiCallback<CommunityApi.PostDetailDto>() {
             @Override
             public void onSuccess(CommunityApi.PostDetailDto d) {
                 callback.onSuccess(null);
@@ -112,11 +122,16 @@ public class PostRepository {
     }
 
     public void update(int postId, String title, String content, ApiCallback<Post> callback) {
+        updateWithPhotos(postId, 1, title, content, Collections.emptyList(), callback);
+    }
+
+    public void updateWithPhotos(int postId, int categoryId, String title, String content, List<MultipartBody.Part> photos, ApiCallback<Post> callback) {
         RequestBody body = RequestBody.create(
-                gson.toJson(new CommunityApi.PostWriteRequest(title, content)),
+                gson.toJson(new CommunityApi.PostWriteRequest(categoryId, title, content)),
                 MediaType.parse("application/json")
         );
-        parser.enqueue(api.updatePost(postId, body, Collections.emptyList()), new ApiCallback<CommunityApi.PostDetailDto>() {
+        List<MultipartBody.Part> safePhotos = (photos != null) ? photos : Collections.emptyList();
+        parser.enqueue(api.updatePost(postId, body, safePhotos), new ApiCallback<CommunityApi.PostDetailDto>() {
             @Override
             public void onSuccess(CommunityApi.PostDetailDto d) {
                 callback.onSuccess(null);
@@ -130,6 +145,76 @@ public class PostRepository {
     }
 
     public void delete(int postId, ApiCallback<Void> callback) {
-        parser.enqueue(api.deletePost(postId), callback);
+        parser.enqueue(api.deletePost(postId), new ApiCallback<CommunityApi.MessageResponse>() {
+            @Override
+            public void onSuccess(CommunityApi.MessageResponse data) {
+                callback.onSuccess(null);
+            }
+
+            @Override
+            public void onError(ApiError error) {
+                callback.onError(error);
+            }
+        });
+    }
+
+    public void toggleLike(int postId, boolean currentlyLiked, ApiCallback<CommunityApi.LikeResponse> callback) {
+        if (currentlyLiked) {
+            parser.enqueue(api.unlikePost(postId), callback);
+        } else {
+            parser.enqueue(api.likePost(postId), callback);
+        }
+    }
+
+    public void toggleBookmark(int postId, boolean currentlyBookmarked, ApiCallback<CommunityApi.BookmarkResponse> callback) {
+        if (currentlyBookmarked) {
+            parser.enqueue(api.unbookmarkPost(postId), callback);
+        } else {
+            parser.enqueue(api.bookmarkPost(postId), callback);
+        }
+    }
+
+    public void getComments(int postId, ApiCallback<List<CommunityApi.CommentItemDto>> callback) {
+        parser.enqueue(api.getComments(postId, 0, 100), new ApiCallback<CommunityApi.CommentListResponse>() {
+            @Override
+            public void onSuccess(CommunityApi.CommentListResponse data) {
+                callback.onSuccess(data != null && data.comments != null ? data.comments : Collections.emptyList());
+            }
+
+            @Override
+            public void onError(ApiError error) {
+                callback.onError(error);
+            }
+        });
+    }
+
+    public void addComment(int postId, String text, Integer parentCommentId, ApiCallback<CommunityApi.CommentItemDto> callback) {
+        parser.enqueue(api.createComment(postId, new CommunityApi.CommentCreateDto(text, parentCommentId)), callback);
+    }
+
+    public void updateComment(int commentId, String text, ApiCallback<CommunityApi.CommentItemDto> callback) {
+        parser.enqueue(api.updateComment(commentId, new CommunityApi.CommentUpdateDto(text)), callback);
+    }
+
+    public void deleteComment(int commentId, ApiCallback<Void> callback) {
+        parser.enqueue(api.deleteComment(commentId), new ApiCallback<CommunityApi.MessageResponse>() {
+            @Override
+            public void onSuccess(CommunityApi.MessageResponse data) {
+                callback.onSuccess(null);
+            }
+
+            @Override
+            public void onError(ApiError error) {
+                callback.onError(error);
+            }
+        });
+    }
+
+    public void toggleCommentLike(int commentId, boolean currentlyLiked, ApiCallback<CommunityApi.CommentLikeResponse> callback) {
+        if (currentlyLiked) {
+            parser.enqueue(api.unlikeComment(commentId), callback);
+        } else {
+            parser.enqueue(api.likeComment(commentId), callback);
+        }
     }
 }

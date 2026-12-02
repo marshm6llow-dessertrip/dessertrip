@@ -4,6 +4,7 @@ import com.dessertrip.dessertrip_backend.dto.collect.CommentCreateRequest;
 import com.dessertrip.dessertrip_backend.dto.collect.CommentLikeResponse;
 import com.dessertrip.dessertrip_backend.dto.collect.CommentListResponse;
 import com.dessertrip.dessertrip_backend.dto.collect.CommentResponse;
+import com.dessertrip.dessertrip_backend.dto.collect.CommentUpdateRequest;
 import com.dessertrip.dessertrip_backend.dto.collect.MessageResponse;
 import com.dessertrip.dessertrip_backend.service.collect.CommentService;
 import org.springframework.http.HttpStatus;
@@ -37,6 +38,15 @@ public class CommentController {
             @RequestBody CommentCreateRequest request
     ) {
         return commentService.createComment(postId, request);
+    }
+
+    /** 댓글·답글 수정 */
+    @PatchMapping("/comments/{commentId}")
+    public CommentResponse update(
+            @PathVariable Integer commentId,
+            @RequestBody CommentUpdateRequest request
+    ) {
+        return commentService.updateComment(commentId, request);
     }
 
     /** 댓글·답글 삭제 (논리 삭제) */

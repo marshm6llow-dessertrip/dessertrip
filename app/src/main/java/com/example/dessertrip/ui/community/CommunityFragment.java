@@ -5,6 +5,7 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -32,6 +33,12 @@ public class CommunityFragment extends Fragment {
         view.findViewById(R.id.tv_more_posts).setOnClickListener(v ->
                 startActivity(new Intent(requireContext(), PostListActivity.class)));
 
+        // 친구 도감 놀러가기 영역: 초기 더미 뷰만 비워두고 친구 담당 팀원이 friendRepository로 연동
+        LinearLayout layoutFriendList = view.findViewById(R.id.layout_friend_list);
+        if (layoutFriendList != null) {
+            layoutFriendList.removeAllViews();
+        }
+
         previewItems = new View[]{
                 view.findViewById(R.id.post_item_1),
                 view.findViewById(R.id.post_item_2),
@@ -48,7 +55,10 @@ public class CommunityFragment extends Fragment {
     public void onResume() {
         super.onResume();
         if (getContext() == null) return;
+        loadRecentPosts();
+    }
 
+    private void loadRecentPosts() {
         DessertApplication.container(requireContext()).postRepository.getAll("latest", new ApiCallback<List<Post>>() {
             @Override
             public void onSuccess(List<Post> posts) {
@@ -78,7 +88,6 @@ public class CommunityFragment extends Fragment {
 
             @Override
             public void onError(ApiError error) {
-                // 메인 탭에서는 조용히 무시하거나 필요 시 토스트 처리
             }
         });
     }
