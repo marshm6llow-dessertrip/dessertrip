@@ -91,7 +91,7 @@ public class ArchiveFragment extends Fragment {
 
     @Override public void onResume() {
         super.onResume();
-        vm.refresh(); // 기록/플레이트 수정 후 돌아왔을 때 최신화
+        vm.refreshIfLoaded(); // 기록/플레이트 수정 후 돌아왔을 때 최신화 (첫 진입은 생성자가 이미 불러서 건너뜀)
     }
 
     /** 배너의 자연스러운 자리가 화면 아래보다 더 아래에 있으면, 그만큼 위로 끌어올려 화면 아래에 붙인다 */
