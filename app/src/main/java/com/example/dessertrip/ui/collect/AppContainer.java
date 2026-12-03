@@ -3,6 +3,8 @@ package com.example.dessertrip.ui.collect;
 import com.example.dessertrip.BuildConfig;
 import android.content.Context;
 
+import com.example.dessertrip.ui.auth.data.AuthApi;                 // 추가
+import com.example.dessertrip.ui.auth.data.AuthRepository;          // 추가
 import com.example.dessertrip.ui.friend.data.FriendApi;
 import com.example.dessertrip.ui.friend.data.FriendRepository;
 
@@ -31,6 +33,7 @@ public class AppContainer {
     public final SessionEvents sessionEvents = new SessionEvents();
     public final DessertRepository repository;
     public final FriendRepository friendRepository;
+    public final AuthRepository authRepository;                     // 추가
     public final BackgroundRemover backgroundRemover;
 
     public AppContainer(Context context) {
@@ -60,10 +63,12 @@ public class AppContainer {
 
         DessertApi api = retrofit.create(DessertApi.class);
         FriendApi friendApi = retrofit.create(FriendApi.class);
+        AuthApi authApi = retrofit.create(AuthApi.class);           // 추가
 
         repository = new DessertRepository(api, parser,
                 new ImageUploader(context.getContentResolver(), parser), gson);
         friendRepository = new FriendRepository(friendApi, parser);
+        authRepository = new AuthRepository(authApi, parser);       // 추가
         backgroundRemover = new BackgroundRemover(context);
     }
 }
