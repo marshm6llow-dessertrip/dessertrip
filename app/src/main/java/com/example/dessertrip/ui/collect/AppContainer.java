@@ -26,6 +26,8 @@ import okhttp3.OkHttpClient;
 import okhttp3.logging.HttpLoggingInterceptor;
 import retrofit2.Retrofit;
 import retrofit2.converter.gson.GsonConverterFactory;
+import com.example.dessertrip.ui.community.CommunityApi;
+import com.example.dessertrip.ui.community.PostRepository;
 
 /** 간단한 수동 DI. (Hilt 도입 시 이 클래스를 Module 로 옮기면 된다) */
 public class AppContainer {
@@ -34,6 +36,7 @@ public class AppContainer {
     public final DessertRepository repository;
     public final FriendRepository friendRepository;
     public final AuthRepository authRepository;                     // 추가
+    public final PostRepository postRepository;
     public final BackgroundRemover backgroundRemover;
 
     public AppContainer(Context context) {
@@ -70,5 +73,7 @@ public class AppContainer {
         friendRepository = new FriendRepository(friendApi, parser);
         authRepository = new AuthRepository(authApi, parser);       // 추가
         backgroundRemover = new BackgroundRemover(context);
+        CommunityApi communityApi = retrofit.create(CommunityApi.class);
+        postRepository = new PostRepository(communityApi, parser, gson);
     }
 }

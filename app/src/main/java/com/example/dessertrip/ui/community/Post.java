@@ -1,5 +1,8 @@
 package com.example.dessertrip.ui.community;
 
+import java.util.Collections;
+import java.util.List;
+
 public class Post {
     private final int post_id;
     private final int post_category_id;   // 1=자유글, 2=테이스팅 노트
@@ -9,9 +12,20 @@ public class Post {
     private int like_count;
     private int comment_count;
     private final String created_at;
+    private boolean is_liked;
+    private boolean is_bookmarked;
+    private Double rating;
+    private List<String> images;
 
     public Post(int post_id, int post_category_id, String post_title, String post_content,
                 String author_name, int like_count, int comment_count, String created_at) {
+        this(post_id, post_category_id, post_title, post_content, author_name,
+                like_count, comment_count, created_at, false, false, null, Collections.emptyList());
+    }
+
+    public Post(int post_id, int post_category_id, String post_title, String post_content,
+                String author_name, int like_count, int comment_count, String created_at,
+                boolean is_liked, boolean is_bookmarked, Double rating, List<String> images) {
         this.post_id = post_id;
         this.post_category_id = post_category_id;
         this.post_title = post_title;
@@ -20,6 +34,10 @@ public class Post {
         this.like_count = like_count;
         this.comment_count = comment_count;
         this.created_at = created_at;
+        this.is_liked = is_liked;
+        this.is_bookmarked = is_bookmarked;
+        this.rating = rating;
+        this.images = images != null ? images : Collections.emptyList();
     }
 
     public int getPost_id() { return post_id; }
@@ -30,7 +48,15 @@ public class Post {
     public int getLike_count() { return like_count; }
     public int getComment_count() { return comment_count; }
     public String getCreated_at() { return created_at; }
+    public boolean isIs_liked() { return is_liked; }
+    public boolean isIs_bookmarked() { return is_bookmarked; }
+    public Double getRating() { return rating; }
+    public List<String> getImages() { return images; }
 
     public void setPost_title(String t) { this.post_title = t; }
     public void setPost_content(String c) { this.post_content = c; }
+    public void setLike_count(int count) { this.like_count = count; }
+    public void setComment_count(int count) { this.comment_count = count; }
+    public void setIs_liked(boolean liked) { this.is_liked = liked; }
+    public void setIs_bookmarked(boolean bookmarked) { this.is_bookmarked = bookmarked; }
 }

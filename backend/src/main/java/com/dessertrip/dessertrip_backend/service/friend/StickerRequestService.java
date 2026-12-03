@@ -11,6 +11,8 @@ import com.dessertrip.dessertrip_backend.repository.collect.StickerRepository;
 import com.dessertrip.dessertrip_backend.repository.collect.UserRepository;
 import com.dessertrip.dessertrip_backend.repository.friend.StickerRequestRepository;
 import com.dessertrip.dessertrip_backend.service.collect.CurrentUserService;
+import com.dessertrip.dessertrip_backend.entity.notification.NotificationType;
+import com.dessertrip.dessertrip_backend.service.notification.NotificationService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,19 +27,21 @@ public class StickerRequestService {
     private final StickerRepository stickerRepository;
     private final StickerRequestRepository stickerRequestRepository;
     private final StickerTransferService stickerTransferService;
-
+    private final NotificationService notificationService;
     public StickerRequestService(
             CurrentUserService currentUserService,
             UserRepository userRepository,
             StickerRepository stickerRepository,
             StickerRequestRepository stickerRequestRepository,
-            StickerTransferService stickerTransferService
+            StickerTransferService stickerTransferService,
+            NotificationService notificationService
     ) {
         this.currentUserService = currentUserService;
         this.userRepository = userRepository;
         this.stickerRepository = stickerRepository;
         this.stickerRequestRepository = stickerRequestRepository;
         this.stickerTransferService = stickerTransferService;
+        this.notificationService = notificationService;
     }
 
     /**
@@ -112,8 +116,14 @@ public class StickerRequestService {
         StickerRequest saved =
                 stickerRequestRepository.saveAndFlush(stickerRequest);
 
-        // TODO: 스티커 소유자에게 요청 알림 생성
-        // 알림과 요청 ID 연결 방식 확정 후 연동
+        // 스티커 소유자에게 요청 알림 생성
+        notificationService.notify(
+                receiver,
+                requester,
+                NotificationType.STICKER_REQUEST,
+                requester.getName() + "님이 스티커를 요청했어요.",
+                saved.getId()
+        );
 
         // 7. 응답 반환
         return new StickerRequestCreateResponse(
@@ -198,8 +208,26 @@ public class StickerRequestService {
         StickerRequest saved =
                 stickerRequestRepository.saveAndFlush(stickerRequest);
 
-        // 기존 요청 알림은 삭제하지 않음
-        // TODO: 요청자에게 수락 또는 거절 결과 알림 전송
+        // 기존 요청 알림은 유지하고 읽음 처리
+        notificationService.markHandled(
+                NotificationType.STICKER_REQUEST,
+                saved.getId()
+        );
+
+        // 요청자에게 수락 또는 거절 결과 알림 생성
+        boolean accepted =
+                saved.getStatus() == StickerRequestStatus.ACCEPTED;
+
+        notificationService.notify(
+                saved.getRequester(),
+                currentUser,
+                accepted
+                        ? NotificationType.STICKER_REQUEST_ACCEPT
+                        : NotificationType.STICKER_REQUEST_REJECT,
+                currentUser.getName() + "님이 스티커 요청을 "
+                        + (accepted ? "수락" : "거절") + "했어요.",
+                saved.getId()
+        );
 
         // 7. 응답 반환
         return new StickerRequestUpdateResponse(

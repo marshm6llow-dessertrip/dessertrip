@@ -2,20 +2,19 @@ package com.example.dessertrip;
 
 import android.content.Intent;
 import android.os.Bundle;
-import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
-
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.fragment.app.Fragment;
 
+import com.example.dessertrip.databinding.SheetRecordMenuBinding;
 import com.example.dessertrip.ui.archive.collect.ArchiveFragment;
 import com.example.dessertrip.ui.community.CommunityFragment;
+import com.example.dessertrip.ui.community.PostWriteActivity;
 import com.example.dessertrip.ui.explore.ExploreFragment;
 import com.example.dessertrip.ui.my.MyFragment;
 import com.example.dessertrip.ui.record.RecordActivity;
-import com.example.dessertrip.databinding.SheetRecordMenuBinding;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 
@@ -40,8 +39,7 @@ public class MainActivity extends AppCompatActivity {
         });
         m.postOption.setOnClickListener(v -> {
             dialog.dismiss();
-            // TODO: 커뮤니티 게시글 작성 화면이 만들어지면 연결
-            Toast.makeText(this, "커뮤니티 게시글 작성은 곧 만나요!", Toast.LENGTH_SHORT).show();
+            startActivity(new Intent(this, PostWriteActivity.class));
         });
         dialog.show();
     }
