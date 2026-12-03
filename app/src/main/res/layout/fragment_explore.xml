@@ -1,7 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 탐색 탭 : 검색창, 카테고리, 지도, 카페 카드 -->
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- 탐색 탭 : 검색창, 카테고리, 지도, 카페 카드 + 카드를 누르면 올라오는 카페 상세 바텀시트 -->
+<androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+<FrameLayout
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:padding="16dp">
@@ -43,8 +47,10 @@
                     android:textStyle="bold" />
 
                 <ImageView
+                    android:id="@+id/btn_explore_notification"
                     android:layout_width="40dp"
                     android:layout_height="40dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="알림"
                     android:padding="8dp"
                     android:src="@android:drawable/ic_popup_reminder"
@@ -346,3 +352,8 @@
         android:visibility="gone" />
 
 </FrameLayout>
+
+    <!-- 카페 카드를 누르면 올라오는 카페 상세 시트 (ui/cafe/CafeDetailSheet, 담당: 배시온) -->
+    <include layout="@layout/view_cafe_detail_sheet" />
+
+</androidx.coordinatorlayout.widget.CoordinatorLayout>

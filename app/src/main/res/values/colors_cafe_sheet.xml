@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 카페 상세 시트 전용 색 (Figma "디저트립 · 카페 상세" 기준, 팀 colors.xml에 없는 색만) -->
+<resources>
+    <color name="sheet_background">#FBF8F2</color>
+    <color name="status_open_bg">#E8EDDF</color>
+    <color name="status_open_text">#74816B</color>
+    <color name="photo_counter_bg">#78302B27</color>
+    <color name="menu_image_bg">#F3EEE4</color>
+</resources>

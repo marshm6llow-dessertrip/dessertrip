@@ -23,6 +23,10 @@ import androidx.appcompat.widget.SwitchCompat;
 import androidx.fragment.app.Fragment;
 
 import com.example.dessertrip.R;
+import com.example.dessertrip.data.GoogleCafeLinkRepository;
+import com.example.dessertrip.data.GoogleCafeSearch;
+import com.example.dessertrip.ui.cafe.CafeDetailSheet;
+import com.example.dessertrip.ui.notification.NotificationActivity;
 
 import com.google.android.gms.maps.CameraUpdateFactory;
 import com.google.android.gms.maps.GoogleMap;
@@ -97,6 +101,9 @@ public class ExploreFragment extends Fragment {
     // 지도 확대 수준에 따른 마커 모양: 2 = 스티커와 이름, 0 = 작은 점
     private int markerStyle = 2;
     private Cafe selectedCafe;
+    private CafeDetailSheet cafeSheet; // 카페 카드를 누르면 올라오는 카페 상세 시트 (ui/cafe, 담당: 배시온)
+    private GoogleCafeLinkRepository cafeLinks; // 구글 카페 핀에 붙일 스티커 조회 (담당: 배시온)
+    private int googleRequest; // 구글 주변 검색 요청 번호 (오래된 응답 무시)
     private Cafe[] cafes;
     private final java.util.Map<String, Bitmap> stickerBitmaps = new java.util.HashMap<>();
     private final java.util.Set<String> requestedUrls = new java.util.HashSet<>();
@@ -137,6 +144,23 @@ public class ExploreFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
+
+        // 알림 종 → 알림 화면 / 카페 카드 → 카페 상세 시트 (담당: 배시온)
+        view.findViewById(R.id.btn_explore_notification).setOnClickListener(v ->
+                startActivity(new android.content.Intent(requireContext(), NotificationActivity.class)));
+        cafeSheet = new CafeDetailSheet(this, view.findViewById(R.id.cafe_detail_sheet));
+        cafeLinks = new GoogleCafeLinkRepository(requireContext());
+        view.findViewById(R.id.explore_cafe_card).setOnClickListener(v -> {
+            Cafe c = selectedCafe;
+            if (c == null) return;
+            if (c.placeId != null) {
+                // 구글 카페: 장소 ID 로 바로 상세 (구글 정보 + 우리 기록)
+                cafeSheet.show(c.placeId, c.name, c.position.latitude, c.position.longitude, null);
+                cafeSheet.expand();
+            } else {
+                cafeSheet.showServerCafe(c.name, c.address, c.position.latitude, c.position.longitude);
+            }
+        });
 
         android.widget.EditText searchInput =
                 view.findViewById(R.id.explore_search);
@@ -267,10 +291,9 @@ public class ExploreFragment extends Fragment {
             view.findViewById(R.id.map_my_location).setOnClickListener(v ->
                     startAtMyLocation(map, view, cafes));
 
+            // 이 지역 검색: 지금 보이는 범위에서 구글 주변 카페를 다시 찾는다
             view.findViewById(R.id.search_this_area).setOnClickListener(v -> {
-                LatLngBounds bounds = map.getProjection()
-                        .getVisibleRegion().latLngBounds;
-                drawMarkers(map, view, cafes, bounds);
+                loadGoogleCafes(view, map, map.getCameraPosition().target);
                 updateAreaName(view, map.getCameraPosition().target);
             });
 
@@ -296,7 +319,11 @@ public class ExploreFragment extends Fragment {
 
             drawMarkers(map, view, cafes, null);
             startAtMyLocation(map, view, cafes);
-            loadCafes(view, map);
+            // 카페 상세 시트의 "지도 보기" → 해당 카페로 카메라 이동
+            cafeSheet.setOnShowOnMap(c -> map.animateCamera(CameraUpdateFactory.newLatLngZoom(
+                    new LatLng(c.getLatitude(), c.getLongitude()), 17f)));
+            // 지도 핀 = 구글 주변 카페 (실패하면 우리 서버 카페로 대신)
+            loadGoogleCafes(view, map, map.getCameraPosition().target);
         });
     }
 
@@ -398,6 +425,7 @@ public class ExploreFragment extends Fragment {
                         if (getView() != screen) return;
                         drawMarkers(map, screen, ExploreFragment.this.cafes, null);
                         updateAreaName(screen, pos);
+                        loadGoogleCafes(screen, map, pos); // 내 위치 주변 카페
                     }
 
                     @Override
@@ -892,6 +920,7 @@ public class ExploreFragment extends Fragment {
                                 if (getView() != screen) return;
                                 drawMarkers(map, screen, cafes, null);
                                 updateAreaName(screen, finalTarget);
+                                loadGoogleCafes(screen, map, finalTarget); // 검색한 동네 주변 카페
                             }
 
                             @Override
@@ -1013,6 +1042,92 @@ public class ExploreFragment extends Fragment {
 
         showCafe(screen, cafe);
     }
+    // ===== 구글 주변 카페 핀 + 스티커 (담당: 배시온) =====
+    // 지도 핀은 구글 주변 카페. 누군가 그 카페에서 기록해 스티커가 있으면 장소 ID 로 찾아 말풍선 위에 띄운다.
+
+    private void loadGoogleCafes(View screen, GoogleMap map, LatLng center) {
+        final int request = ++googleRequest;
+        GoogleCafeSearch.searchNearby(requireContext(), center, visibleRadius(map),
+                new GoogleCafeSearch.Callback() {
+                    @Override
+                    public void onResult(@NonNull java.util.List<GoogleCafeSearch.NearbyCafe> found) {
+                        if (!isAdded() || getView() != screen || request != googleRequest) return;
+                        Cafe[] loaded = new Cafe[found.size()];
+                        for (int i = 0; i < loaded.length; i++) {
+                            GoogleCafeSearch.NearbyCafe g = found.get(i);
+                            loaded[i] = new Cafe(g.position, g.name, g.typeLabel, "", 0);
+                            loaded[i].placeId = g.placeId;
+                        }
+                        cafes = loaded;
+                        currentCafes = loaded;
+                        drawMarkers(map, screen, cafes, null);
+                        loadPinStickers(screen, map, loaded, request);
+                    }
+
+                    @Override
+                    public void onFailed(@NonNull String reason) {
+                        if (!isAdded() || getView() != screen || request != googleRequest) return;
+                        loadCafes(screen, map); // 구글을 못 쓰면 우리 서버 카페로
+                    }
+                });
+    }
+
+    /** 핀들의 장소 ID 로 서버에 등록된 스티커를 받아 핀에 붙인다 */
+    private void loadPinStickers(View screen, GoogleMap map, Cafe[] pins, int request) {
+        java.util.List<String> ids = new java.util.ArrayList<>();
+        for (Cafe c : pins) if (c.placeId != null) ids.add(c.placeId);
+        cafeLinks.stickers(ids, new GoogleCafeLinkRepository.Result<java.util.List<GoogleCafeLinkRepository.CafeStickers>>() {
+            @Override
+            public void onSuccess(@NonNull java.util.List<GoogleCafeLinkRepository.CafeStickers> result) {
+                if (!isAdded() || getView() != screen || request != googleRequest || result.isEmpty()) return;
+                java.util.Map<String, GoogleCafeLinkRepository.CafeStickers> byPlace = new java.util.HashMap<>();
+                for (GoogleCafeLinkRepository.CafeStickers cs : result) byPlace.put(cs.googlePlaceId, cs);
+
+                Cafe[] merged = new Cafe[pins.length];
+                for (int i = 0; i < pins.length; i++) {
+                    Cafe pin = pins[i];
+                    GoogleCafeLinkRepository.CafeStickers cs = pin.placeId == null ? null : byPlace.get(pin.placeId);
+                    if (cs == null || cs.stickers == null || cs.stickers.isEmpty()) {
+                        merged[i] = pin;
+                        continue;
+                    }
+                    java.util.List<Sticker> stickers = new java.util.ArrayList<>();
+                    for (GoogleCafeLinkRepository.StickerItem it : cs.stickers) {
+                        if (it.stickerImgUrl == null || it.stickerImgUrl.isEmpty()) continue;
+                        stickers.add(new Sticker(it.categoryName == null ? "" : it.categoryName, fullUrl(it.stickerImgUrl)));
+                    }
+                    GoogleCafeLinkRepository.StickerItem first = cs.stickers.get(0);
+                    String menu = first.dessertName == null || first.dessertName.isEmpty() ? pin.menu
+                            : (cs.stickerCount > 1 ? first.dessertName + " 외 " + (cs.stickerCount - 1) + "개" : first.dessertName);
+                    Cafe withStickers = new Cafe(pin.position, pin.name, menu,
+                            first.categoryName == null ? "" : first.categoryName, 0, stickers.toArray(new Sticker[0]));
+                    withStickers.placeId = pin.placeId;
+                    withStickers.address = pin.address;
+                    withStickers.cafeId = cs.cafeId;
+                    merged[i] = withStickers;
+                }
+                cafes = merged;
+                currentCafes = merged;
+                drawMarkers(map, screen, cafes, null);
+                preloadStickers(screen, merged);
+            }
+
+            @Override
+            public void onFailed(@NonNull String message) {
+                // 스티커를 못 받아도 카페 핀은 그대로 둔다
+            }
+        });
+    }
+
+    /** 지금 화면에 보이는 범위의 반지름 (m) — 구글 주변 검색 범위 */
+    private static double visibleRadius(GoogleMap map) {
+        LatLngBounds b = map.getProjection().getVisibleRegion().latLngBounds;
+        LatLng c = map.getCameraPosition().target;
+        float[] d = new float[1];
+        Location.distanceBetween(c.latitude, c.longitude, b.northeast.latitude, b.northeast.longitude, d);
+        return d[0];
+    }
+
     private void loadCafes(View screen, GoogleMap map) {
         DessertApplication.container(requireContext()).cafeRepository.getCafes(null, null,
                 new ApiCallback<CafeDtos.CafeListResponse>() {
@@ -1087,6 +1202,9 @@ public class ExploreFragment extends Fragment {
 
             loaded[i] = new Cafe(new LatLng(c.latitude, c.longitude), c.cafeName,
                     menu, category, 0, stickers.toArray(new Sticker[0]));
+            loaded[i].address = c.address; // 카페 상세 시트에서 주소 표시
+            loaded[i].placeId = c.googlePlaceId == null || c.googlePlaceId.isEmpty() ? null : c.googlePlaceId;
+            loaded[i].cafeId = c.cafeId;
         }
 
         cafes = loaded;
@@ -1131,6 +1249,8 @@ public class ExploreFragment extends Fragment {
 
     private void showCafe(View screen, @Nullable Cafe cafe) {
         View card = screen.findViewById(R.id.explore_cafe_card);
+
+        if (cafe == null && cafeSheet != null && cafeSheet.isShowing()) cafeSheet.hide();
 
         if (cafe == null) {
             card.setVisibility(View.GONE);
@@ -1343,6 +1463,9 @@ public class ExploreFragment extends Fragment {
         final String category;
         final int cardPhoto;
         final java.util.List<Sticker> stickers;
+        @Nullable String address; // 서버 카페 주소 (카페 상세 시트용, 예시 카페는 null)
+        @Nullable String placeId; // 구글 장소 ID (구글 카페 핀, 담당: 배시온)
+        int cafeId;               // 우리 DB 카페 번호 (스티커가 등록된 카페만, 없으면 0)
 
         Cafe(LatLng position, String name, String menu,
              String category, int cardPhoto, Sticker... stickers) {

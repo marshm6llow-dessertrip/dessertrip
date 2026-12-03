@@ -55,6 +55,7 @@ android {
 dependencies {
     coreLibraryDesugaring(libs.desugar)
     implementation("com.google.android.gms:play-services-maps:19.2.0")
+    implementation("com.google.android.libraries.places:places:5.3.0") // 카페 상세: 구글 장소 정보
     implementation(libs.activity.ktx)
     implementation(libs.appcompat)
     implementation(libs.constraintlayout)

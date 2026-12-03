@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 알림 화면 전용 색 (Figma "알림" 기준, 팀 colors.xml에 없는 색만). 담당: 배시온 -->
+<resources>
+    <!-- 안 읽은 알림 카드 배경 -->
+    <color name="notification_unread_bg">#F9E8E5</color>
+</resources>
