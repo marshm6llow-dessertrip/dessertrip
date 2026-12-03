@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 프로필(마이) 화면 전용 색 (Figma "프로필" 기준, 팀 colors.xml에 없는 색만). 담당: 배시온 -->
+<resources>
+    <!-- 레벨 카드 배경, 레벨 태그 배경 -->
+    <color name="profile_level_bg">#F9E8E5</color>
+    <!-- 레벨 진행 막대 바탕 -->
+    <color name="profile_progress_track">#E7D2CE</color>
+    <!-- 최근 스티커 카드 바탕 -->
+    <color name="profile_sticker_bg">#F3EEE4</color>
+</resources>

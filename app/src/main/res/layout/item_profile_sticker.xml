@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 최근 모은 스티커 한 칸 (3칸 중 하나) -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="0dp"
+    android:layout_height="wrap_content"
+    android:layout_weight="1"
+    android:gravity="center_horizontal"
+    android:orientation="vertical">
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="96dp"
+        android:background="@drawable/bg_profile_sticker">
+
+        <ImageView
+            android:id="@+id/iv_profile_sticker"
+            android:layout_width="91dp"
+            android:layout_height="78dp"
+            android:layout_gravity="center"
+            android:elevation="3dp"
+            android:importantForAccessibility="no"
+            android:scaleType="fitCenter" />
+    </FrameLayout>
+
+    <TextView
+        android:id="@+id/tv_profile_sticker_name"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="5dp"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:text="딸기 케이크"
+        android:textColor="@color/text_primary"
+        android:textSize="10sp" />
+</LinearLayout>
