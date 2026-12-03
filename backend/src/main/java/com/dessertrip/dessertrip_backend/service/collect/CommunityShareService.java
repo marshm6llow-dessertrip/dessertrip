@@ -11,6 +11,11 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import com.dessertrip.dessertrip_backend.common.ApiException;
+import com.dessertrip.dessertrip_backend.common.ErrorCode;
+import com.dessertrip.dessertrip_backend.dto.collect.TastingNoteShareResponse;
+import com.dessertrip.dessertrip_backend.entity.collect.User;
+import com.dessertrip.dessertrip_backend.repository.collect.DessertRepository;
 
 /**
  * "커뮤니티에 공유하기": 테이스팅 노트의 내용을 복사해 게시글(post) 한 개를 만든다.
@@ -25,10 +30,11 @@ public class CommunityShareService {
 
     private final PostRepository postRepository;
     private final PostCategoryRepository postCategoryRepository;
-
-    public CommunityShareService(PostRepository postRepository, PostCategoryRepository postCategoryRepository) {
+    private final DessertRepository dessertRepository;
+    public CommunityShareService(PostRepository postRepository, PostCategoryRepository postCategoryRepository, DessertRepository dessertRepository) {
         this.postRepository = postRepository;
         this.postCategoryRepository = postCategoryRepository;
+        this.dessertRepository = dessertRepository;
     }
 
     /** 노트를 저장한 뒤 "공유하기"가 켜져 있으면 호출: 아직 게시글이 없을 때만 스냅샷 게시글을 만든다. */
@@ -39,6 +45,39 @@ public class CommunityShareService {
         Post post = new Post(dessert.getUserId(), category, authorName + "님이 테이스팅 노트를 작성했어요!");
         post.copyFrom(dessert);
         postRepository.save(post);
+    }
+
+    /** 단독 API(POST /api/v1/tasting-notes/{noteId}/share)용 공유 실행 및 결과 반환 */
+    @Transactional
+    public TastingNoteShareResponse shareNote(Integer noteId, User author) {
+        Dessert dessert = dessertRepository.findById(noteId)
+                .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "테이스팅 노트를 찾을 수 없습니다."));
+
+        if (!dessert.getUserId().equals(author.getId())) {
+            throw new ApiException(ErrorCode.FORBIDDEN, "본인의 테이스팅 노트만 공유할 수 있습니다.");
+        }
+
+        PostCategory category = tastingNoteCategory();
+        List<Post> existing = postRepository.findByDessertIdAndPostCategory(dessert.getId(), category);
+
+        Post post;
+        if (!existing.isEmpty()) {
+            post = existing.get(0);
+        } else {
+            Post created = new Post(dessert.getUserId(), category, author.getName() + "님이 테이스팅 노트를 작성했어요!");
+            created.copyFrom(dessert);
+            post = postRepository.save(created);
+        }
+
+        return new TastingNoteShareResponse(
+                post.getId(),
+                category.getId(),
+                dessert.getId(),
+                post.getPostTitle(),
+                post.getPostText(),
+                post.getCreatedAt(),
+                "테이스팅 노트가 커뮤니티에 공유되었습니다."
+        );
     }
 
     /** 게시글이 이 파일(이미지)을 쓰고 있는지 */

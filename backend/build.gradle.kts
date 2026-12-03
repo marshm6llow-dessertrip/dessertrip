@@ -31,6 +31,11 @@ dependencies {
 	
 	implementation("org.springframework.security:spring-security-oauth2-jose")             // JWT 발급/검증 (Nimbus)
     implementation("org.springframework.security:spring-security-oauth2-resource-server")   // Authorization: Bearer 토큰 인식
+	implementation("org.springframework.boot:spring-boot-starter-mail")
+	implementation("io.jsonwebtoken:jjwt-api:0.12.6")
+	runtimeOnly("io.jsonwebtoken:jjwt-impl:0.12.6")
+	runtimeOnly("io.jsonwebtoken:jjwt-jackson:0.12.6")
+
 }
 
 tasks.withType<Test> {

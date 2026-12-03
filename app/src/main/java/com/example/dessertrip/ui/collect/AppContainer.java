@@ -3,6 +3,8 @@ package com.example.dessertrip.ui.collect;
 import com.example.dessertrip.BuildConfig;
 import android.content.Context;
 
+import com.example.dessertrip.ui.auth.data.AuthApi;                 // 추가
+import com.example.dessertrip.ui.auth.data.AuthRepository;          // 추가
 import com.example.dessertrip.ui.friend.data.FriendApi;
 import com.example.dessertrip.ui.friend.data.FriendRepository;
 
@@ -24,6 +26,11 @@ import okhttp3.OkHttpClient;
 import okhttp3.logging.HttpLoggingInterceptor;
 import retrofit2.Retrofit;
 import retrofit2.converter.gson.GsonConverterFactory;
+import com.example.dessertrip.ui.community.CommunityApi;
+import com.example.dessertrip.ui.community.PostRepository;
+
+import com.example.dessertrip.ui.explore.data.CafeApi;
+import com.example.dessertrip.ui.explore.data.CafeRepository;
 
 /** 간단한 수동 DI. (Hilt 도입 시 이 클래스를 Module 로 옮기면 된다) */
 public class AppContainer {
@@ -31,6 +38,9 @@ public class AppContainer {
     public final SessionEvents sessionEvents = new SessionEvents();
     public final DessertRepository repository;
     public final FriendRepository friendRepository;
+    public final AuthRepository authRepository;                     // 추가
+    public final PostRepository postRepository;
+    public final CafeRepository cafeRepository;
     public final BackgroundRemover backgroundRemover;
 
     public AppContainer(Context context) {
@@ -60,10 +70,16 @@ public class AppContainer {
 
         DessertApi api = retrofit.create(DessertApi.class);
         FriendApi friendApi = retrofit.create(FriendApi.class);
+        AuthApi authApi = retrofit.create(AuthApi.class);
 
         repository = new DessertRepository(api, parser,
                 new ImageUploader(context.getContentResolver(), parser), gson);
         friendRepository = new FriendRepository(friendApi, parser);
+        authRepository = new AuthRepository(authApi, parser);
         backgroundRemover = new BackgroundRemover(context);
+        CommunityApi communityApi = retrofit.create(CommunityApi.class);
+        postRepository = new PostRepository(communityApi, parser, gson);
+        CafeApi cafeApi = retrofit.create(CafeApi.class);
+        cafeRepository = new CafeRepository(cafeApi, parser);
     }
 }

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
@@ -12,10 +13,11 @@
         android:id="@+id/tv_post_title"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="소금빵 맛있는 집 추천해주세요!"
+        android:text=""
         android:textColor="@color/text_primary"
         android:textSize="16sp"
-        android:textStyle="bold" />
+        android:textStyle="bold"
+        tools:text="소금빵 맛있는 집 추천해주세요!" />
 
     <TextView
         android:id="@+id/tv_post_preview"
@@ -24,17 +26,19 @@
         android:layout_marginTop="4dp"
         android:ellipsize="end"
         android:maxLines="2"
-        android:text="연남동 근처에서 소금빵 잘하는 카페 아시는 분 계신가요?"
+        android:text=""
         android:textColor="@color/text_secondary"
-        android:textSize="13sp" />
+        android:textSize="13sp"
+        tools:text="연남동 근처에서 소금빵 잘하는 카페 아시는 분 계신가요?" />
 
     <TextView
         android:id="@+id/tv_post_meta"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="6dp"
-        android:text="댓글 3  ♡ 7  1시간 전"
+        android:text=""
         android:textColor="@color/text_secondary"
-        android:textSize="12sp" />
+        android:textSize="12sp"
+        tools:text="댓글 3  ♡ 7  2026.12.01" />
 
 </LinearLayout>

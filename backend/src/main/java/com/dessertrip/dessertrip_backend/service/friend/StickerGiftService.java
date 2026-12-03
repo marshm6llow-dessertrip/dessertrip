@@ -12,6 +12,8 @@ import com.dessertrip.dessertrip_backend.repository.collect.UserRepository;
 import com.dessertrip.dessertrip_backend.repository.friend.FriendRepository;
 import com.dessertrip.dessertrip_backend.repository.friend.StickerShareRepository;
 import com.dessertrip.dessertrip_backend.service.collect.CurrentUserService;
+import com.dessertrip.dessertrip_backend.entity.notification.NotificationType;
+import com.dessertrip.dessertrip_backend.service.notification.NotificationService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.annotation.Isolation;
@@ -24,14 +26,15 @@ public class StickerGiftService {
     private final FriendRepository friendRepository;
     private final StickerShareRepository stickerShareRepository;
     private final StickerTransferService stickerTransferService;
-
+    private final NotificationService notificationService;
     public StickerGiftService(
             CurrentUserService currentUserService,
             UserRepository userRepository,
             StickerRepository stickerRepository,
             FriendRepository friendRepository,
             StickerShareRepository stickerShareRepository,
-            StickerTransferService stickerTransferService
+            StickerTransferService stickerTransferService,
+            NotificationService notificationService
     ) {
         this.currentUserService = currentUserService;
         this.userRepository = userRepository;
@@ -39,6 +42,7 @@ public class StickerGiftService {
         this.friendRepository = friendRepository;
         this.stickerShareRepository = stickerShareRepository;
         this.stickerTransferService = stickerTransferService;
+        this.notificationService = notificationService;
     }
 
     /**
@@ -131,9 +135,14 @@ public class StickerGiftService {
         StickerShare saved =
                 stickerShareRepository.saveAndFlush(gift);
 
-        // TODO: 선물 수신 알림 생성
-        // 알림과 선물 ID 연결 방식 확정 후 연동
-
+        // 선물 수신자에게 알림 생성
+        notificationService.notify(
+                receiver,
+                sender,
+                NotificationType.STICKER_SHARE,
+                sender.getName() + "님이 스티커를 선물했어요.",
+                saved.getId()
+        );
         // 10. 응답 반환
         return new StickerGiftCreateResponse(
                 saved.getId(),
@@ -216,7 +225,12 @@ public class StickerGiftService {
         StickerShare saved =
                 stickerShareRepository.saveAndFlush(gift);
 
-        // 선물 알림은 삭제하지 않음
+        // 선물 알림은 유지하고 읽음 처리
+        notificationService.markHandled(
+                NotificationType.STICKER_SHARE,
+                saved.getId()
+        );
+
         // 발신자에게 결과 알림을 보내지 않음
 
         // 7. 응답 반환

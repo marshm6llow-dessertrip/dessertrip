@@ -2,6 +2,9 @@ package com.dessertrip.dessertrip_backend.entity.collect;
 
 
 import jakarta.persistence.*;
+
+import java.time.LocalDateTime;
+
 import org.hibernate.annotations.SQLDelete;
 import org.hibernate.annotations.SQLRestriction;
 
@@ -27,6 +30,19 @@ public class User extends BaseTimeEntity {
 
     @Column(name = "user_password", nullable = false)
     private String password;
+
+    @Column(name = "password_changed_at")
+    private LocalDateTime passwordChangedAt;
+     
+    public String getPassword() { return password; }
+     
+    public LocalDateTime getPasswordChangedAt() { return passwordChangedAt; }
+     
+    /** 비밀번호 변경: 이 시각 이전에 발급된 토큰은 무효 처리된다 */
+    public void changePassword(String encodedPassword) {
+        this.password = encodedPassword;
+        this.passwordChangedAt = LocalDateTime.now();
+    }
 
     @Column(name = "user_name", nullable = false, length = 50)
     private String name;
