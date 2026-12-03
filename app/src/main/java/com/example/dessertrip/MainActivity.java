@@ -18,9 +18,15 @@ import com.example.dessertrip.ui.record.RecordActivity;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 
+import com.example.dessertrip.ui.auth.LoginActivity;
+import com.example.dessertrip.ui.collect.AppContainer;
+import com.example.dessertrip.ui.collect.DessertApplication;
+
 public class MainActivity extends AppCompatActivity {
     private BottomNavigationView bottomNav;
     private ActivityResultLauncher<Intent> recordLauncher;
+    private AppContainer container;
+    private boolean sessionExpiredHandled = false;
 
     /** 가운데 + 버튼: "디저트 스티커 생성" / "커뮤니티 게시글 작성" 선택 시트 */
     private void showRecordMenu() {
@@ -45,10 +51,39 @@ public class MainActivity extends AppCompatActivity {
         bottomNav.getMenu().findItem(R.id.nav_archive).setChecked(true);
     }
 
+    /** 토큰 만료 등으로 401이 오면: 토큰 삭제 후 로그인 화면으로 이동 */
+    private void handleSessionExpired() {
+        if (sessionExpiredHandled) return;
+        sessionExpiredHandled = true;
+
+        container.tokenStore.clear();
+        Toast.makeText(this, "로그인이 만료됐어요. 다시 로그인해 주세요.", Toast.LENGTH_SHORT).show();
+
+        Intent intent = new Intent(this, LoginActivity.class);
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        startActivity(intent);
+        finish();
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
+        String token = DessertApplication.container(this).tokenStore.getAccessToken();
+        if (token == null || token.isEmpty()) {
+            startActivity(new Intent(this, LoginActivity.class));
+            finish();
+            return;
+        }
+
         setContentView(R.layout.activity_main);
+
+        container = DessertApplication.container(this);
+        container.sessionEvents.getUnauthorized().observe(this, event -> {
+            if (event != null && event.getContentIfNotHandled() != null) {
+                handleSessionExpired();
+            }
+        });
 
         BottomNavigationView nav = findViewById(R.id.bottom_nav);
         bottomNav = nav;
@@ -59,7 +94,7 @@ public class MainActivity extends AppCompatActivity {
             int id = item.getItemId();
             if (id == R.id.nav_record) {
                 showRecordMenu();
-                return false; // 탭 선택 상태로 만들지 않음
+                return false;
             }
             Fragment f;
             if (id == R.id.nav_explore) f = new ExploreFragment();
