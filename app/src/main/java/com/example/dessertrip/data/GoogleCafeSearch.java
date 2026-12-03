@@ -1,6 +1,7 @@
 package com.example.dessertrip.data;
 
 import android.content.Context;
+import android.location.Location;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -9,6 +10,7 @@ import com.google.android.gms.maps.model.LatLng;
 import com.google.android.libraries.places.api.model.CircularBounds;
 import com.google.android.libraries.places.api.model.Place;
 import com.google.android.libraries.places.api.net.PlacesClient;
+import com.google.android.libraries.places.api.net.SearchByTextRequest;
 import com.google.android.libraries.places.api.net.SearchNearbyRequest;
 
 import java.util.ArrayList;
@@ -106,6 +108,110 @@ public final class GoogleCafeSearch {
      * center를 중심으로 radiusMeters 안의 카페를 찾는다.
      * 결과는 구글 인기순(기본값)으로 온다.
      */
+    /** 서버 카페 → 구글 장소 ID 찾기 결과 (못 찾으면 null) */
+    public interface PlaceIdCallback {
+        void onResult(@Nullable String placeId);
+    }
+
+    /** 이름 검색 결과가 이 거리(m) 안에 있어야 같은 가게로 본다 (다른 지점·동명 가게 방지) */
+    private static final float SAME_PLACE_M = 250f;
+    private static final List<Place.Field> ID_FIELDS = Arrays.asList(Place.Field.ID, Place.Field.LOCATION);
+    private static final Map<String, String> PLACE_ID_CACHE = new HashMap<>();
+
+    /**
+     * 우리 서버 카페(이름·좌표)와 같은 구글 장소를 찾는다. 결과는 앱 실행 중 기억한다. (요금 절약)
+     * 구글 Places API(신규) Text Search, 좌표 주변 우선.
+     */
+    public static void findPlaceId(@NonNull Context context, @NonNull String name, @NonNull LatLng near,
+                                   @NonNull PlaceIdCallback callback) {
+        final String key = String.format(Locale.ROOT, "%s@%.5f,%.5f", name, near.latitude, near.longitude);
+        if (PLACE_ID_CACHE.containsKey(key)) {
+            callback.onResult(PLACE_ID_CACHE.get(key));
+            return;
+        }
+        PlacesClient client = GooglePlaceLoader.sharedClient(context);
+        if (client == null || name.trim().isEmpty()) {
+            callback.onResult(null);
+            return;
+        }
+        SearchByTextRequest request = SearchByTextRequest.builder(name, ID_FIELDS)
+                .setMaxResultCount(1)
+                .setLocationBias(CircularBounds.newInstance(near, 500))
+                .build();
+        client.searchByText(request)
+                .addOnSuccessListener(response -> {
+                    String id = null;
+                    List<Place> places = response.getPlaces();
+                    if (places != null && !places.isEmpty()) {
+                        Place p = places.get(0);
+                        if (p.getId() != null && p.getLocation() != null) {
+                            float[] d = new float[1];
+                            Location.distanceBetween(near.latitude, near.longitude,
+                                    p.getLocation().latitude, p.getLocation().longitude, d);
+                            if (d[0] <= SAME_PLACE_M) id = p.getId();
+                        }
+                    }
+                    PLACE_ID_CACHE.put(key, id);
+                    callback.onResult(id);
+                })
+                .addOnFailureListener(e -> callback.onResult(null));   // 실패는 기억하지 않는다 (다음에 다시 시도)
+    }
+
+    /** 이름·주소로 찾은 구글 카페 (기록 화면 장소 검색용) */
+    public static final class TextCafe {
+        public final String placeId;
+        public final String name;
+        @Nullable public final String address;
+        public final LatLng position;
+
+        TextCafe(String placeId, String name, @Nullable String address, LatLng position) {
+            this.placeId = placeId;
+            this.name = name;
+            this.address = address;
+            this.position = position;
+        }
+    }
+
+    public interface TextCallback {
+        void onResult(@NonNull List<TextCafe> cafes);
+    }
+
+    private static final List<Place.Field> TEXT_FIELDS = Arrays.asList(
+            Place.Field.ID, Place.Field.DISPLAY_NAME, Place.Field.LOCATION, Place.Field.FORMATTED_ADDRESS);
+    /** 기록 화면 검색 결과 수 (요금 절약) */
+    private static final int TEXT_RESULT_COUNT = 8;
+
+    /**
+     * 검색어로 구글 장소 찾기 (기록 화면의 장소 선택). 실패하면 빈 목록.
+     * near 가 있으면 그 주변 결과를 먼저 보여준다.
+     */
+    public static void searchText(@NonNull Context context, @NonNull String query, @Nullable LatLng near,
+                                  @NonNull TextCallback callback) {
+        PlacesClient client = GooglePlaceLoader.sharedClient(context);
+        if (client == null || query.trim().isEmpty()) {
+            callback.onResult(new ArrayList<TextCafe>());
+            return;
+        }
+        SearchByTextRequest.Builder builder = SearchByTextRequest.builder(query.trim(), TEXT_FIELDS)
+                .setMaxResultCount(TEXT_RESULT_COUNT);
+        if (near != null) builder.setLocationBias(CircularBounds.newInstance(near, 5000));
+        client.searchByText(builder.build())
+                .addOnSuccessListener(response -> {
+                    List<TextCafe> out = new ArrayList<>();
+                    List<Place> places = response.getPlaces();
+                    if (places != null) {
+                        for (Place p : places) {
+                            if (p.getId() == null || p.getLocation() == null) continue;
+                            out.add(new TextCafe(p.getId(),
+                                    p.getDisplayName() == null ? "이름 없는 장소" : p.getDisplayName(),
+                                    p.getFormattedAddress(), p.getLocation()));
+                        }
+                    }
+                    callback.onResult(out);
+                })
+                .addOnFailureListener(e -> callback.onResult(new ArrayList<TextCafe>()));
+    }
+
     public static void searchNearby(@NonNull Context context, @NonNull LatLng center,
                                     double radiusMeters, @NonNull Callback callback) {
         PlacesClient client = GooglePlaceLoader.sharedClient(context);

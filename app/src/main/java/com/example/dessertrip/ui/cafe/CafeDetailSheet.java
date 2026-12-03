@@ -119,6 +119,8 @@ public class CafeDetailSheet {
     private int topOverlap = -1;
     private Typeface tabTypeface; // 앱 기본 글꼴(굵기 없는 상태)
 
+    private int serverRequest; // showServerCafe 의 구글 찾기 요청 번호 (오래된 응답 무시용)
+
     public CafeDetailSheet(@NonNull Fragment host, @NonNull View sheetView) {
         this.context = host.requireContext();
         this.sheet = sheetView;
@@ -219,6 +221,26 @@ public class CafeDetailSheet {
             Toast.makeText(context, "카페 정보를 찾을 수 없어요.", Toast.LENGTH_SHORT).show();
             return;
         }
+        open(found);
+    }
+
+    /**
+     * 우리 서버 카페(탐색 지도 카드)를 띄운다. 이름·주소로 바로 보여주고,
+     * 구글에서 같은 가게를 찾으면 구글 정보(사진·영업시간·전화 등)로 다시 채운다.
+     */
+    public void showServerCafe(@NonNull String name, @Nullable String address, double latitude, double longitude) {
+        final int request = ++serverRequest;
+        open(Cafe.fromServer(name, address, latitude, longitude));
+        expand(); // 카드가 이미 요약이라 바로 전체 상세로
+        com.example.dessertrip.data.GoogleCafeSearch.findPlaceId(context, name,
+                new com.google.android.gms.maps.model.LatLng(latitude, longitude), placeId -> {
+                    // 그사이 시트를 닫았거나 다른 카페를 눌렀으면 무시
+                    if (request != serverRequest || placeId == null || !isShowing()) return;
+                    show(placeId, name, latitude, longitude, null);
+                });
+    }
+
+    private void open(Cafe found) {
         bind(found);
         loadGooglePlace(found.getPlaceId());
         loadRecordedDesserts(found.getPlaceId());
@@ -229,8 +251,14 @@ public class CafeDetailSheet {
         }
     }
 
+    /** 시트를 전체 상세로 펼친다 (탐색 화면의 카드가 이미 요약일 때) */
+    public void expand() {
+        behavior.setState(BottomSheetBehavior.STATE_EXPANDED);
+    }
+
     /** 지도 빈 곳을 눌렀을 때 등: 시트를 내린다. */
     public void hide() {
+        serverRequest++;   // 진행 중인 구글 찾기 결과는 버린다
         behavior.setState(BottomSheetBehavior.STATE_HIDDEN);
     }
 

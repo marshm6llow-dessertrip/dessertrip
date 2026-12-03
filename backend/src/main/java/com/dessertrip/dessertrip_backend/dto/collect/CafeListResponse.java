@@ -17,11 +17,12 @@ public record CafeListResponse(
             double longitude,
             String address,
             @JsonProperty("thumbnail_url") String thumbnailUrl,
-            @JsonProperty("is_bookmarked") boolean bookmarked) {
+            @JsonProperty("is_bookmarked") boolean bookmarked,
+            @JsonProperty("google_place_id") String googlePlaceId) {
 
         public static Item from(Cafe c) {
             return new Item(c.getId(), c.getName(), c.getLatitude(), c.getLongitude(),
-                    c.getAddress() == null ? "" : c.getAddress(), c.getImgUrl(), false);
+                    c.getAddress() == null ? "" : c.getAddress(), c.getImgUrl(), false, c.getGooglePlaceId());
         }
     }
 }

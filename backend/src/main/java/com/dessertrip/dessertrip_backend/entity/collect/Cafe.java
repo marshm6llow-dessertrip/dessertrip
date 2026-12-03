@@ -16,6 +16,10 @@ public class Cafe extends BaseTimeEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
 
+    /** 구글 Places 장소 ID. 구글 지도 카페에서 기록하면 채워진다. 직접 넣은 카페는 null */
+    @Column(name = "google_place_id", unique = true)
+    private String googlePlaceId;
+
     @Column(name = "cafe_name", nullable = false, length = 50)
     private String name;
 
@@ -49,7 +53,18 @@ public class Cafe extends BaseTimeEntity {
         this.longitude = longitude;
     }
 
+    /** 구글 지도 카페를 우리 DB 카페로 만든다. (카페 이름은 50자까지) */
+    public static Cafe fromGoogle(String googlePlaceId, String name, String address, double latitude, double longitude) {
+        String safeName = name == null || name.isBlank() ? "이름 없는 카페" : name.trim();
+        if (safeName.length() > 50) safeName = safeName.substring(0, 50);
+        Cafe c = new Cafe(safeName, address, latitude, longitude);
+        c.googlePlaceId = googlePlaceId;
+        return c;
+    }
+
     public Integer getId() { return id; }
+
+    public String getGooglePlaceId() { return googlePlaceId; }
 
     public String getName() { return name; }
 

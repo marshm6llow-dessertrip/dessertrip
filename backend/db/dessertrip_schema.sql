@@ -50,6 +50,7 @@ CREATE TABLE IF NOT EXISTS `user` (
 -- 등록된 카페
 CREATE TABLE IF NOT EXISTS `cafe` (
     `id` INT NOT NULL AUTO_INCREMENT COMMENT '데이터 고유 식별자',
+    `google_place_id` VARCHAR(255) NULL COMMENT '구글 Places 장소 ID (구글 지도 카페와 연결, 없으면 NULL)',
     `cafe_name` VARCHAR(50) NOT NULL COMMENT '카페 이름',
     `cafe_latitude` DECIMAL(10,7) NOT NULL COMMENT '카페 위도',
     `cafe_longitude` DECIMAL(10,7) NOT NULL COMMENT '카페 경도',
@@ -61,7 +62,8 @@ CREATE TABLE IF NOT EXISTS `cafe` (
     `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '생성 시각',
     `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '업데이트 시각',
     `deleted_at` DATETIME NULL DEFAULT NULL COMMENT '삭제 시각(논리 삭제)',
-    PRIMARY KEY (`id`)
+    PRIMARY KEY (`id`),
+    UNIQUE KEY uq_cafe_google_place_id (google_place_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='등록된 카페';
 
 -- 디저트/메뉴 카테고리 종류

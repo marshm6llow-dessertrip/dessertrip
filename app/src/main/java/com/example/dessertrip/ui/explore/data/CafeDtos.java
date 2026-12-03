@@ -15,6 +15,7 @@ public final class CafeDtos {
         public String address;
         @SerializedName("thumbnail_url") public String thumbnailUrl;
         @SerializedName("is_bookmarked") public boolean isBookmarked;
+        @SerializedName("google_place_id") public String googlePlaceId;
     }
 
     public static class CafeListResponse {

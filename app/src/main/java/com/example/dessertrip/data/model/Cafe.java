@@ -83,6 +83,20 @@ public class Cafe {
      * 구글 주변 검색으로 찾은 카페처럼 우리 데이터(메뉴·사진·기록)가 아직 없는 카페.
      * 이름·좌표만 채워 두고, 나머지는 시트가 구글 상세 정보로 채운다.
      */
+    /**
+     * 우리 서버(탐색 지도)의 카페. 구글 장소 ID 가 없어서 "dummy-server-" ID 를 붙인다 (구글 조회 안 함).
+     * 구글에서 같은 가게를 찾으면 CafeDetailSheet 가 구글 ID 로 다시 띄운다.
+     */
+    public static Cafe fromServer(String name, @androidx.annotation.Nullable String address,
+                                  double latitude, double longitude) {
+        String id = String.format(java.util.Locale.ROOT, "dummy-server-%.6f,%.6f", latitude, longitude);
+        return new Cafe(id, name, "", address == null ? "" : address, null, null, false, 0,
+                0, 0, latitude, longitude, false,
+                Collections.<Integer>emptyList(), Collections.<String>emptyList(),
+                Collections.<MenuItem>emptyList(), null, null,
+                Collections.<CafeRecord>emptyList());
+    }
+
     public static Cafe fromGoogle(String placeId, String name, double latitude, double longitude,
                                   String category) {
         return new Cafe(placeId, name, "", "", null, null, false, 0,
