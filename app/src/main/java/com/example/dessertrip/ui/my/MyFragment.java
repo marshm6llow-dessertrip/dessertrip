@@ -64,6 +64,14 @@ public class MyFragment extends Fragment {
     @Nullable private String postsError;
     private int selectedTab = TAB_POSTS;
 
+    // 마이 탭은 들어올 때마다 새로 만들어져서(하단 탭 replace), 지난번 결과를 앱 실행 중에만 기억해 두고
+    // 화면을 바로 채운 뒤 뒤에서 새로 받는다. 계정(토큰)이 바뀌면 쓰지 않는다.
+    @Nullable private static String cacheOwner;
+    @Nullable private static ProfileDto cachedProfile;
+    @Nullable private static List<MyPostRepository.Post> cachedPosts;
+    private static long cachedPostTotal;
+    @Nullable private static List<MyRecordRepository.Record> cachedRecords;
+
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
@@ -94,14 +102,37 @@ public class MyFragment extends Fragment {
         view.findViewById(R.id.tab_my_records).setOnClickListener(v -> selectTab(TAB_RECORDS));
         view.findViewById(R.id.tab_my_saved).setOnClickListener(v -> selectTab(TAB_SAVED));
 
+        restoreCache();
         selectTab(TAB_POSTS);
     }
 
     @Override
     public void onResume() {
         super.onResume();
-        loadProfile();   // 기록을 추가하고 돌아와도 최신으로
+        // 기록·글을 추가하고 돌아와도 최신으로. 내 user_id 를 이미 알면 프로필을 기다리지 않고 게시물도 같이 요청한다.
+        loadProfile();
+        if (cachedProfile != null) loadPosts(cachedProfile.userId);
         loadRecords();
+    }
+
+    /** 지난번 결과로 화면을 먼저 채운다 (이 계정 것일 때만) */
+    private void restoreCache() {
+        if (!java.util.Objects.equals(cacheOwner, currentOwner())) {
+            cacheOwner = currentOwner();
+            cachedProfile = null;
+            cachedPosts = null;
+            cachedPostTotal = 0;
+            cachedRecords = null;
+            return;
+        }
+        if (cachedProfile != null) bindProfile(cachedProfile);
+        if (cachedPosts != null) showPosts(cachedPosts, cachedPostTotal);
+        if (cachedRecords != null) showRecords(cachedRecords);
+    }
+
+    @Nullable
+    private String currentOwner() {
+        return DessertApplication.container(requireContext()).tokenStore.getAccessToken();
     }
 
     @Override
@@ -117,8 +148,12 @@ public class MyFragment extends Fragment {
             @Override
             public void onSuccess(ProfileDto profile) {
                 if (root == null || profile == null) return;
+                // 처음이거나 계정이 바뀌어 user_id 가 달라졌으면 그때 게시물을 요청한다
+                boolean needPosts = cachedProfile == null || cachedProfile.userId != profile.userId;
+                cachedProfile = profile;
+                cacheOwner = currentOwner();
                 bindProfile(profile);
-                loadPosts(profile.userId); // 내 게시물은 내 user_id 가 있어야 조회 가능
+                if (needPosts) loadPosts(profile.userId);
             }
 
             @Override
@@ -201,12 +236,9 @@ public class MyFragment extends Fragment {
         records.load(new MyRecordRepository.Listener() {
             @Override
             public void onLoaded(@NonNull List<MyRecordRepository.Record> list) {
+                cachedRecords = new ArrayList<>(list);
                 if (root == null) return;
-                myRecords.clear();
-                myRecords.addAll(list);
-                setText(R.id.tab_my_records, myRecords.isEmpty() ? "나의 기록"
-                        : String.format(Locale.KOREA, "나의 기록 %d", myRecords.size()));
-                if (selectedTab == TAB_RECORDS) bindTab();
+                showRecords(list);
             }
 
             @Override
@@ -217,28 +249,46 @@ public class MyFragment extends Fragment {
         });
     }
 
+    private void showRecords(@NonNull List<MyRecordRepository.Record> list) {
+        myRecords.clear();
+        myRecords.addAll(list);
+        setText(R.id.tab_my_records, myRecords.isEmpty() ? "나의 기록"
+                : String.format(Locale.KOREA, "나의 기록 %d", myRecords.size()));
+        if (selectedTab == TAB_RECORDS) bindTab();
+    }
+
     private void loadPosts(long myUserId) {
         posts.load(myUserId, new MyPostRepository.Listener() {
             @Override
             public void onLoaded(@NonNull List<MyPostRepository.Post> list, long total) {
+                cachedPosts = new ArrayList<>(list);
+                cachedPostTotal = total;
                 if (root == null) return;
-                postsLoaded = true;
-                postsError = null;
-                myPosts.clear();
-                myPosts.addAll(list);
-                setText(R.id.tab_my_posts, total == 0 ? "내 게시물"
-                        : String.format(Locale.KOREA, "내 게시물 %d", total));
-                if (selectedTab == TAB_POSTS) bindTab();
+                showPosts(list, total);
             }
 
             @Override
             public void onFailed(@NonNull String message) {
                 if (root == null) return;
                 postsLoaded = true;
+                if (!myPosts.isEmpty()) {   // 이미 보이는 목록은 두고 알리기만
+                    Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show();
+                    return;
+                }
                 postsError = message;
                 if (selectedTab == TAB_POSTS) bindTab();
             }
         });
+    }
+
+    private void showPosts(@NonNull List<MyPostRepository.Post> list, long total) {
+        postsLoaded = true;
+        postsError = null;
+        myPosts.clear();
+        myPosts.addAll(list);
+        setText(R.id.tab_my_posts, total == 0 ? "내 게시물"
+                : String.format(Locale.KOREA, "내 게시물 %d", total));
+        if (selectedTab == TAB_POSTS) bindTab();
     }
 
     private void selectTab(int tab) {
@@ -353,7 +403,8 @@ public class MyFragment extends Fragment {
                     if (root == null) return;
                     if (success) {
                         Toast.makeText(requireContext(), "게시물을 삭제했어요.", Toast.LENGTH_SHORT).show();
-                        loadProfile(); // 개수와 목록 다시 불러오기
+                        loadProfile();
+                        if (cachedProfile != null) loadPosts(cachedProfile.userId); // 개수와 목록 다시 불러오기
                     } else {
                         Toast.makeText(requireContext(), "삭제하지 못했어요. 잠시 후 다시 시도해 주세요.",
                                 Toast.LENGTH_SHORT).show();
