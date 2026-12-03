@@ -6,7 +6,7 @@ import com.google.gson.annotations.SerializedName;
 public final class AuthDtos {
     private AuthDtos() { }
 
-    // ---------- 인증번호 ----------
+    // 인증번호
     public static class SendCodeRequest {
         @SerializedName("user_email") public final String userEmail;
         public final String purpose; // SIGNUP | PASSWORD_RESET
@@ -40,7 +40,7 @@ public final class AuthDtos {
         @SerializedName("expires_in") public int expiresIn; // 600
     }
 
-    // ---------- 회원가입 ----------
+    // 회원가입
     public static class SignupRequest {
         @SerializedName("user_email") public String userEmail;
         @SerializedName("user_password") public String userPassword;
@@ -60,7 +60,7 @@ public final class AuthDtos {
         @SerializedName("user_level") public int userLevel;
     }
 
-    // ---------- 로그인 ----------
+    // 로그인
     public static class LoginRequest {
         @SerializedName("user_email") public final String userEmail;
         @SerializedName("user_password") public final String userPassword;
@@ -84,7 +84,7 @@ public final class AuthDtos {
         public LoginUser user;
     }
 
-    // ---------- 비밀번호 재설정 ----------
+    // 비밀번호 재설정
     public static class PasswordResetConfirmRequest {
         @SerializedName("verification_token") public final String verificationToken;
         @SerializedName("new_password") public final String newPassword;
@@ -95,7 +95,7 @@ public final class AuthDtos {
         }
     }
 
-    // ---------- 공통 ----------
+    // 공통
     public static class MessageResponse {
         public String message;
     }

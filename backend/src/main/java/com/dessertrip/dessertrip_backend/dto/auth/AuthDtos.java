@@ -62,10 +62,9 @@ public final class AuthDtos {
 
     public record MessageResponse(String message) { }
 
-    public record AvailableResponse(boolean available) {
+    public record AvailableResponse(boolean available) { }
         // 회원탈퇴 요청
         public record DeleteAccountRequest(
                 boolean agreed,
                 String reason) { }
     }
-}
