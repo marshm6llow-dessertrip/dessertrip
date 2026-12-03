@@ -18,5 +18,6 @@ public class CafeListDto {
         public String address = "";
         @SerializedName("thumbnail_url") public String thumbnailUrl;
         @SerializedName("is_bookmarked") public boolean bookmarked;
+        @SerializedName("google_place_id") public String googlePlaceId;
     }
 }

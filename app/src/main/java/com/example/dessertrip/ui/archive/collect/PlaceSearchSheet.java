@@ -1,6 +1,9 @@
 package com.example.dessertrip.ui.archive.collect;
 
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.widget.Toast;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.LayoutInflater;
@@ -14,6 +17,8 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
 
+import com.example.dessertrip.data.GoogleCafeLinkRepository;
+import com.example.dessertrip.data.GoogleCafeSearch;
 import com.example.dessertrip.ui.collect.data.PlaceDto;
 import com.example.dessertrip.databinding.ItemPlaceBinding;
 import com.example.dessertrip.databinding.SheetPlaceSearchBinding;
@@ -23,12 +28,25 @@ import com.example.dessertrip.ui.archive.sticker.RegisterFlowViewModel;
 import java.util.ArrayList;
 import java.util.List;
 
-/** "장소 선택" 바텀시트 — 검색(서버 /places) → 지도 미리보기 → 결과 선택 → 적용 */
+/**
+ * "장소 선택" 바텀시트 — 검색(서버 /places) → 지도 미리보기 → 결과 선택 → 적용
+ * + 구글 카페 검색 결과도 아래에 붙인다. 구글 카페를 골라 적용하면 서버에 연결해(POST /cafes/google)
+ *   우리 cafe_id 로 바꿔서 넣는다. 그래야 지도 핀(구글 카페) 위에 이 스티커가 뜬다. (구글 연동 부분 담당: 배시온)
+ */
 public class PlaceSearchSheet extends BottomSheetDialogFragment {
     private SheetPlaceSearchBinding b;
     private RegisterFlowViewModel vm;
     private PlaceAdapter adapter;
     private PlaceDto pending;
+
+    // 구글 카페 검색 결과 (서버 결과와 합쳐서 보여준다)
+    private static final String GOOGLE_PREFIX = "google:";
+    private static final long GOOGLE_DEBOUNCE_MS = 450;
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final List<PlaceDto> googlePlaces = new ArrayList<>();
+    private Runnable googleTask;
+    private int googleRequest;
+    private boolean linking;
 
     @Nullable @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle state) {
@@ -49,15 +67,17 @@ public class PlaceSearchSheet extends BottomSheetDialogFragment {
         b.queryInput.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int a, int c, int d) { }
             @Override public void onTextChanged(CharSequence s, int a, int c, int d) { }
-            @Override public void afterTextChanged(Editable e) { vm.setPlaceQuery(e.toString()); updateEmpty(); }
+            @Override public void afterTextChanged(Editable e) {
+                vm.setPlaceQuery(e.toString());
+                searchGoogle(e.toString());
+                updateEmpty();
+            }
         });
         b.cancelButton.setOnClickListener(v -> dismiss());
-        b.applyButton.setOnClickListener(v -> {
-            vm.setPlace(pending);
-            dismiss();
-        });
+        b.applyButton.setOnClickListener(v -> apply());
 
-        vm.places.observe(getViewLifecycleOwner(), list -> { adapter.submit(list); updateEmpty(); });
+        vm.places.observe(getViewLifecycleOwner(), list -> { showResults(); updateEmpty(); });
+        searchGoogle(vm.getPlaceQuery());
         vm.placesLoading.observe(getViewLifecycleOwner(), l -> {
             b.placeProgress.setVisibility(Boolean.TRUE.equals(l) ? View.VISIBLE : View.GONE);
             updateEmpty();
@@ -67,7 +87,7 @@ public class PlaceSearchSheet extends BottomSheetDialogFragment {
     private void updateEmpty() {
         if (b == null) return;
         boolean loading = Boolean.TRUE.equals(vm.placesLoading.getValue());
-        boolean empty = vm.places.getValue() == null || vm.places.getValue().isEmpty();
+        boolean empty = (vm.places.getValue() == null || vm.places.getValue().isEmpty()) && googlePlaces.isEmpty();
         b.placeEmpty.setVisibility(empty && !loading ? View.VISIBLE : View.GONE);
         b.placeEmpty.setText(vm.getPlaceQuery().isEmpty() ? "검색어를 입력해 주세요." : "검색 결과가 없어요.");
     }
@@ -79,7 +99,90 @@ public class PlaceSearchSheet extends BottomSheetDialogFragment {
         if (pending != null) b.mapLabel.setText(pending.name);
     }
 
-    @Override public void onDestroyView() { super.onDestroyView(); b = null; }
+    /** 서버 결과 + (서버에 아직 없는) 구글 결과 */
+    private void showResults() {
+        List<PlaceDto> merged = new ArrayList<>();
+        java.util.Set<String> linked = new java.util.HashSet<>();
+        List<PlaceDto> server = vm.places.getValue();
+        if (server != null) {
+            for (PlaceDto p : server) {
+                merged.add(p);
+                if (p.googlePlaceId != null) linked.add(p.googlePlaceId);
+            }
+        }
+        for (PlaceDto g : googlePlaces) {
+            if (!linked.contains(g.googlePlaceId)) merged.add(g);
+        }
+        adapter.submit(merged);
+    }
+
+    private void searchGoogle(String raw) {
+        final String query = raw == null ? "" : raw.trim();
+        final int request = ++googleRequest;
+        if (googleTask != null) handler.removeCallbacks(googleTask);
+        if (query.isEmpty()) {
+            googlePlaces.clear();
+            showResults();
+            return;
+        }
+        googleTask = () -> GoogleCafeSearch.searchText(requireContext(), query, null, list -> {
+            if (b == null || request != googleRequest) return;   // 그사이 검색어가 바뀜
+            googlePlaces.clear();
+            for (GoogleCafeSearch.TextCafe c : list) {
+                PlaceDto p = new PlaceDto(GOOGLE_PREFIX + c.placeId, c.name);
+                p.address = c.address == null ? "" : c.address;
+                p.latitude = c.position.latitude;
+                p.longitude = c.position.longitude;
+                p.googlePlaceId = c.placeId;
+                googlePlaces.add(p);
+            }
+            showResults();
+            updateEmpty();
+        });
+        handler.postDelayed(googleTask, GOOGLE_DEBOUNCE_MS);
+    }
+
+    /** 적용: 구글 카페면 서버에 연결해 우리 cafe_id 로 바꾼 뒤 넣는다 */
+    private void apply() {
+        if (linking) return;
+        if (pending == null || !pending.id.startsWith(GOOGLE_PREFIX)) {
+            vm.setPlace(pending);
+            dismiss();
+            return;
+        }
+        final PlaceDto picked = pending;
+        linking = true;
+        b.applyButton.setEnabled(false);
+        new GoogleCafeLinkRepository(requireContext()).ensure(picked.googlePlaceId, picked.name, picked.address,
+                picked.latitude == null ? 0 : picked.latitude, picked.longitude == null ? 0 : picked.longitude,
+                new GoogleCafeLinkRepository.Result<GoogleCafeLinkRepository.LinkedCafe>() {
+                    @Override public void onSuccess(@NonNull GoogleCafeLinkRepository.LinkedCafe data) {
+                        linking = false;
+                        if (b == null) return;
+                        PlaceDto place = new PlaceDto(String.valueOf(data.cafeId), picked.name);
+                        place.address = picked.address;
+                        place.latitude = picked.latitude;
+                        place.longitude = picked.longitude;
+                        place.googlePlaceId = picked.googlePlaceId;
+                        vm.setPlace(place);
+                        dismiss();
+                    }
+
+                    @Override public void onFailed(@NonNull String message) {
+                        linking = false;
+                        if (b == null) return;
+                        b.applyButton.setEnabled(true);
+                        Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show();
+                    }
+                });
+    }
+
+    @Override public void onDestroyView() {
+        super.onDestroyView();
+        if (googleTask != null) handler.removeCallbacks(googleTask);
+        googleRequest++;
+        b = null;
+    }
 
     private class PlaceAdapter extends RecyclerView.Adapter<PlaceAdapter.VH> {
         private final List<PlaceDto> data = new ArrayList<>();

@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 카페 상세 시트의 메뉴 카드 한 칸 (Figma "메뉴" 기준). menu_grid에 두 개가 나란히 들어간다. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="0dp"
+    android:layout_height="wrap_content"
+    android:layout_weight="1"
+    android:orientation="vertical">
+
+    <!-- 메뉴 스티커 -->
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="107dp"
+        android:background="@drawable/bg_menu_image">
+
+        <ImageView
+            android:id="@+id/iv_menu_image"
+            android:layout_width="125dp"
+            android:layout_height="95dp"
+            android:layout_gravity="center"
+            android:contentDescription="디저트 사진"
+            android:scaleType="centerCrop" />
+    </FrameLayout>
+
+    <TextView
+        android:id="@+id/tv_menu_name"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:text="메뉴 이름"
+        android:textColor="@color/text_primary"
+        android:textSize="12sp"
+        android:textStyle="bold" />
+
+    <!-- 가격과 특징 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/tv_menu_price"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="0원"
+            android:textColor="@color/text_primary"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/tv_menu_badge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="수집 인기"
+            android:textColor="@color/primary"
+            android:textSize="9sp"
+            android:visibility="gone" />
+    </LinearLayout>
+</LinearLayout>

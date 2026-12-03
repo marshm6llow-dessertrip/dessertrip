@@ -161,6 +161,7 @@ public class DessertRepository {
                     p.address = c.address == null ? "" : c.address;
                     p.latitude = c.latitude;
                     p.longitude = c.longitude;
+                    p.googlePlaceId = c.googlePlaceId;
                     out.add(p);
                 }
                 return out;

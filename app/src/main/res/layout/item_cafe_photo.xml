@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 카페 상세 시트 상단 사진 한 장 -->
+<ImageView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/iv_cafe_photo"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/card_beige"
+    android:contentDescription="카페 사진"
+    android:scaleType="centerCrop" />
