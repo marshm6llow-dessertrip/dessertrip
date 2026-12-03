@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 이전 알림 카드: 제목 + "설명 · 어제" -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/noti_simple_card"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="12dp"
+    android:background="@drawable/bg_noti_card_simple"
+    android:foreground="?attr/selectableItemBackground"
+    android:minHeight="92dp"
+    android:orientation="horizontal"
+    android:paddingStart="16dp"
+    android:paddingTop="15dp"
+    android:paddingEnd="16dp"
+    android:paddingBottom="15dp">
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/tv_noti_simple_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="이번 주말, 연남동 디저트 산책 어때요?"
+            android:textColor="@color/text_primary"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tv_noti_simple_body"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="9dp"
+            android:text="새로 발견한 카페를 만나보세요. · 어제"
+            android:textColor="@color/text_secondary"
+            android:textSize="12sp" />
+    </LinearLayout>
+
+    <!-- 안 읽은 이전 알림 표시 -->
+    <View
+        android:id="@+id/view_noti_simple_dot"
+        android:layout_width="7dp"
+        android:layout_height="7dp"
+        android:layout_marginStart="10dp"
+        android:layout_marginTop="6dp"
+        android:background="@drawable/bg_noti_unread_dot"
+        android:visibility="gone" />
+</LinearLayout>

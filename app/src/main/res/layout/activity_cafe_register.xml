@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 카페 등록 문의 — 1 기본 정보 / 2 메뉴 등록 / 3 운영 정보. 작성 내용은 메일 앱으로 팀 메일에 보낸다. 담당: 배시온 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/register_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/background"
+    android:orientation="vertical">
+
+    <!-- 상단 내비게이션 -->
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="58dp">
+
+        <ImageButton
+            android:id="@+id/btn_register_back"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:layout_gravity="center_vertical"
+            android:layout_marginStart="11dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="뒤로 가기"
+            android:padding="11dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_chevron_left"
+            android:tint="@color/text_primary" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:text="카페 등록 문의"
+            android:textColor="@color/text_primary"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+    </FrameLayout>
+
+    <androidx.core.widget.NestedScrollView
+        android:id="@+id/register_scroll"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:clipToPadding="false"
+        android:fillViewport="true">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingStart="22dp"
+            android:paddingTop="22dp"
+            android:paddingEnd="22dp"
+            android:paddingBottom="24dp">
+
+            <!-- 단계 표시 -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/register_step_1"
+                    style="@style/RegisterStep"
+                    android:text="1  기본 정보" />
+
+                <TextView
+                    android:id="@+id/register_step_2"
+                    style="@style/RegisterStep"
+                    android:layout_marginStart="8dp"
+                    android:text="2  메뉴 등록" />
+
+                <TextView
+                    android:id="@+id/register_step_3"
+                    style="@style/RegisterStep"
+                    android:layout_marginStart="8dp"
+                    android:text="3  운영 정보" />
+            </LinearLayout>
+
+            <include
+                android:id="@+id/register_basic"
+                layout="@layout/view_cafe_register_basic" />
+
+            <include
+                android:id="@+id/register_menu"
+                layout="@layout/view_cafe_register_menu"
+                android:visibility="gone"
+                tools:visibility="gone" />
+
+            <include
+                android:id="@+id/register_hours"
+                layout="@layout/view_cafe_register_hours"
+                android:visibility="gone"
+                tools:visibility="gone" />
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+
+    <!-- 하단 안내 + 다음 버튼 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/background"
+        android:orientation="vertical"
+        android:paddingStart="22dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="22dp"
+        android:paddingBottom="16dp">
+
+        <TextView
+            android:id="@+id/register_footer_hint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="12dp"
+            android:text="* 필수 항목"
+            android:textColor="@color/text_secondary"
+            android:textSize="11sp" />
+
+        <TextView
+            android:id="@+id/btn_register_next"
+            style="@style/RegisterPrimaryButton"
+            android:text="다음 · 메뉴 등록" />
+    </LinearLayout>
+</LinearLayout>

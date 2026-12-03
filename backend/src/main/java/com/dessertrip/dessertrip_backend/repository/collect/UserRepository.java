@@ -13,6 +13,10 @@ public interface UserRepository extends JpaRepository<User, Integer> {
 
     Optional<User> findByFriendCode(String friendCode);
 
+    Optional<User> findByEmail(String email);
+    boolean existsByEmail(String email);
+    boolean existsByName(String name);
+
     // 닉네임 부분 일치 검색 (자기 자신 제외)
     List<User> findByNameContainingAndIdNotOrderByNameAsc(
             String name,

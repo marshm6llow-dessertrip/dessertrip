@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 카페 상세 시트 전용 스타일 (담당: 배시온) -->
+<resources>
+    <!-- 접힌 카드의 대표 사진 모서리 -->
+    <style name="CafeSheet.PeekPhoto" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">14dp</item>
+    </style>
+</resources>

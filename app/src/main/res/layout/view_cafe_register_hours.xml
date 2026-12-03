@@ -1,0 +1,333 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 카페 등록 3단계: 운영 정보 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <TextView
+        style="@style/RegisterTitle"
+        android:text="방문에 필요한 정보를 알려요" />
+
+    <TextView
+        style="@style/RegisterSubtitle"
+        android:text="정확한 운영 정보로 손님을 반갑게 맞이해 주세요." />
+
+    <TextView
+        style="@style/RegisterLabel"
+        android:text="영업시간 *" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_register_hours"
+        android:orientation="vertical"
+        android:paddingStart="15dp"
+        android:paddingTop="16dp"
+        android:paddingEnd="15dp"
+        android:paddingBottom="12dp">
+
+        <TextView
+            android:id="@+id/reg_open_days"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="월 · 화 · 수 · 목 · 금 · 토 · 일"
+            android:textColor="@color/text_primary"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/reg_open_time"
+                style="@style/RegisterTimeField"
+                android:hint="12:00" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:layout_marginEnd="12dp"
+                android:text="—"
+                android:textColor="@color/text_secondary"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/reg_close_time"
+                style="@style/RegisterTimeField"
+                android:hint="20:00" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="오픈"
+                android:textColor="@color/text_secondary"
+                android:textSize="10sp" />
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="32dp"
+                android:layout_weight="1"
+                android:text="마감"
+                android:textColor="@color/text_secondary"
+                android:textSize="10sp" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/reg_hours_error"
+        style="@style/RegisterError" />
+
+    <TextView
+        style="@style/RegisterLabel"
+        android:text="정기 휴무" />
+
+    <LinearLayout
+        android:id="@+id/reg_closed_days"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+
+        <TextView
+            style="@style/RegisterChip"
+            android:text="월" />
+
+        <TextView
+            style="@style/RegisterChip"
+            android:layout_marginStart="6dp"
+            android:text="화" />
+
+        <TextView
+            style="@style/RegisterChip"
+            android:layout_marginStart="6dp"
+            android:text="수" />
+
+        <TextView
+            style="@style/RegisterChip"
+            android:layout_marginStart="6dp"
+            android:text="목" />
+
+        <TextView
+            style="@style/RegisterChip"
+            android:layout_marginStart="6dp"
+            android:text="금" />
+
+        <TextView
+            style="@style/RegisterChip"
+            android:layout_marginStart="6dp"
+            android:text="토" />
+
+        <TextView
+            style="@style/RegisterChip"
+            android:layout_marginStart="6dp"
+            android:text="일" />
+
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/reg_closed_help"
+        style="@style/RegisterHelp"
+        android:text="정기 휴무 없이 매일 문을 열어요." />
+
+    <TextView
+        style="@style/RegisterLabel"
+        android:text="브레이크 타임" />
+
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/reg_break_none"
+            style="@style/RegisterChip"
+            android:layout_width="86dp"
+            android:layout_weight="0"
+            android:text="없음" />
+
+        <TextView
+            android:id="@+id/reg_break_custom"
+            style="@style/RegisterChip"
+            android:layout_width="118dp"
+            android:layout_marginStart="10dp"
+            android:layout_weight="0"
+            android:text="직접 입력" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/reg_break_times"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/reg_break_start"
+            style="@style/RegisterTimeField"
+            android:hint="15:00" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:layout_marginEnd="12dp"
+            android:text="—"
+            android:textColor="@color/text_secondary"
+            android:textSize="14sp" />
+
+        <TextView
+            android:id="@+id/reg_break_end"
+            style="@style/RegisterTimeField"
+            android:hint="16:00" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/reg_break_error"
+        style="@style/RegisterError" />
+
+    <TextView
+        style="@style/RegisterLabel"
+        android:text="매장 전화번호 *" />
+
+    <EditText
+        android:id="@+id/reg_phone"
+        style="@style/RegisterInput"
+        android:hint="02-332-1200"
+        android:inputType="phone"
+        android:maxLength="14" />
+
+    <TextView
+        android:id="@+id/reg_phone_error"
+        style="@style/RegisterError" />
+
+    <TextView
+        style="@style/RegisterLabel"
+        android:text="웹사이트 / SNS" />
+
+    <EditText
+        android:id="@+id/reg_website"
+        style="@style/RegisterInput"
+        android:hint="instagram.com/afternoon.piece"
+        android:imeOptions="actionDone"
+        android:inputType="textUri" />
+
+    <TextView
+        style="@style/RegisterLabel"
+        android:text="편의 정보" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/reg_takeout"
+            style="@style/RegisterChip"
+            android:text="포장 가능" />
+
+        <TextView
+            android:id="@+id/reg_dine_in"
+            style="@style/RegisterChip"
+            android:layout_marginStart="14dp"
+            android:text="매장 이용" />
+
+        <TextView
+            android:id="@+id/reg_parking"
+            style="@style/RegisterChip"
+            android:layout_marginStart="14dp"
+            android:text="주차 가능" />
+    </LinearLayout>
+    <!-- 문의하신 분 (팀이 연락드릴 때 사용) -->
+    <TextView
+        style="@style/RegisterTitle"
+        android:layout_marginTop="36dp"
+        android:text="문의하신 분"
+        android:textSize="18sp" />
+
+    <TextView
+        style="@style/RegisterSubtitle"
+        android:text="등록이 끝나면 보내주신 메일이나 아래 연락처로 알려드릴게요." />
+
+    <TextView
+        style="@style/RegisterLabel"
+        android:text="사장님 성함 *" />
+
+    <EditText
+        android:id="@+id/reg_owner_name"
+        style="@style/RegisterInput"
+        android:hint="김디저트"
+        android:inputType="textPersonName"
+        android:maxLength="20" />
+
+    <TextView
+        android:id="@+id/reg_owner_name_error"
+        style="@style/RegisterError" />
+
+    <TextView
+        style="@style/RegisterLabel"
+        android:text="연락받을 번호" />
+
+    <EditText
+        android:id="@+id/reg_owner_phone"
+        style="@style/RegisterInput"
+        android:hint="010-1234-5678 (선택)"
+        android:inputType="phone"
+        android:maxLength="14" />
+
+    <TextView
+        android:id="@+id/reg_owner_phone_error"
+        style="@style/RegisterError" />
+
+    <TextView
+        style="@style/RegisterLabel"
+        android:text="팀에게 남길 말" />
+
+    <EditText
+        android:id="@+id/reg_owner_memo"
+        style="@style/RegisterInput"
+        android:layout_height="88dp"
+        android:gravity="top|start"
+        android:hint="시즌 메뉴가 자주 바뀌어요, 이런 점을 소개해 주세요 등 (선택)"
+        android:imeOptions="actionDone"
+        android:inputType="textMultiLine"
+        android:maxLength="300"
+        android:maxLines="5"
+        android:paddingTop="15dp"
+        android:paddingBottom="12dp" />
+
+    <CheckBox
+        android:id="@+id/reg_consent"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="22dp"
+        android:button="@drawable/bg_register_checkbox"
+        android:paddingStart="8dp"
+        android:text="[필수] 카페 등록 문의 처리를 위해 성함·연락처·사업자등록번호를 디저트립 팀이 수집·이용하는 데 동의해요."
+        android:textColor="@color/text_primary"
+        android:textSize="12sp" />
+
+    <TextView
+        style="@style/RegisterHelp"
+        android:paddingStart="32dp"
+        android:text="입력한 정보는 카페 등록 확인과 연락에만 쓰고, 처리가 끝나면 삭제해요." />
+
+    <TextView
+        android:id="@+id/reg_consent_error"
+        style="@style/RegisterError" />
+</LinearLayout>

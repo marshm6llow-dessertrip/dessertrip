@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 설정 토글 바탕 모양 (46 x 28dp). 색은 trackTint(color/settings_switch_track)로 켜짐·꺼짐에 따라 바뀐다 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <solid android:color="@color/white" />
+    <corners android:radius="14dp" />
+    <size android:width="46dp" android:height="28dp" />
+</shape>

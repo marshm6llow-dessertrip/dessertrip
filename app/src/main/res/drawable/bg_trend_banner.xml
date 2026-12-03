@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 카페 카드 아래 동네 수집 트렌드 배너: 연분홍 둥근 사각형 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/primary_light" />
+    <corners android:radius="14dp" />
+</shape>

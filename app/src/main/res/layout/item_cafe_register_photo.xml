@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 카페 등록 1단계: 작은 사진 한 장 (대표 사진이면 빨간 테두리) -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="60dp"
+    android:layout_height="60dp"
+    android:layout_marginEnd="8dp">
+
+    <ImageView
+        android:id="@+id/reg_thumb_image"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/bg_register_photo"
+        android:contentDescription="카페 사진"
+        android:scaleType="centerCrop" />
+
+    <View
+        android:id="@+id/reg_thumb_selected"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/bg_register_thumb_selected"
+        android:visibility="gone" />
+</FrameLayout>

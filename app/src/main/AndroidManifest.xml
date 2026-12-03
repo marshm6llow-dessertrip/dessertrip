@@ -102,5 +102,32 @@
         <activity
             android:name="com.example.dessertrip.ui.friend.FriendPlateActivity"
             android:exported="false" />
+        <!-- 알림 화면 (담당: 배시온) -->
+        <activity
+            android:name="com.example.dessertrip.ui.notification.NotificationActivity"
+            android:exported="false" />
+        <!-- 설정 — 담당: 배시온 -->
+        <activity
+            android:name="com.example.dessertrip.ui.settings.SettingsActivity"
+            android:exported="false" />
+        <!-- 회원 탈퇴 안내 화면 (ui/auth, 설정에서 이동). 등록이 빠져 있어 추가 -->
+        <activity
+            android:name="com.example.dessertrip.ui.auth.DeleteAccountActivity"
+            android:exported="false" />
+        <!-- 카페 등록 문의 — 담당: 배시온 -->
+        <activity
+            android:name="com.example.dessertrip.ui.cafe.register.CafeRegisterActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <!-- 카페 등록 문의 메일에 사진을 첨부하기 위한 파일 공유 (앱 캐시의 cafe_inquiry 폴더만) -->
+        <provider
+            android:name="com.example.dessertrip.ui.cafe.register.CafeInquiryFileProvider"
+            android:authorities="${applicationId}.cafeinquiry"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/cafe_inquiry_paths" />
+        </provider>
     </application>
 </manifest>
