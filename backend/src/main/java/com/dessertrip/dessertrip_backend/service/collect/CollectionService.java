@@ -143,7 +143,7 @@ public class CollectionService {
                 level, levels.titleNameFor(level), collected,
                 (int) dessertRepository.countByUserIdAndRatingIsNotNull(me.getId()),
                 friendRepository.findAllByUserId(me.getId()).size(),
-                Math.max(0, next - collected), stickers);
+                Math.max(0, next - collected), stickers, me.getProfileImgUrl());
     }
 
     private static String shownName(Dessert d) {

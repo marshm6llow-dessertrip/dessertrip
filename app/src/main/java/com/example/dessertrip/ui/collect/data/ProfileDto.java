@@ -18,6 +18,8 @@ public class ProfileDto {
     @SerializedName("friend_count") public int friendCount;
     @SerializedName("stickers_until_next_level") public int stickersUntilNextLevel;
     @SerializedName("recent_stickers") public List<RecentSticker> recentStickers = new ArrayList<>();
+    /** 프로필 사진 주소 (없으면 null → 기본 아이콘) */
+    @SerializedName("profile_img_url") public String profileImgUrl;
 
     public static class RecentSticker {
         @SerializedName("sticker_id") public long stickerId;

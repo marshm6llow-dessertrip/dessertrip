@@ -98,7 +98,14 @@ public class MyFragment extends Fragment {
         view.findViewById(R.id.btn_my_notification).setOnClickListener(v -> openNotifications());
         view.findViewById(R.id.btn_my_settings).setOnClickListener(v ->
                 startActivity(new Intent(requireContext(), SettingsActivity.class)));
-        view.findViewById(R.id.btn_my_edit).setOnClickListener(v -> comingSoon("프로필 편집"));
+        // 프로필 편집 (돌아오면 onResume 에서 프로필을 다시 불러온다)
+        view.findViewById(R.id.btn_my_edit).setOnClickListener(v -> {
+            if (cachedProfile == null) {
+                Toast.makeText(requireContext(), "프로필을 불러오는 중이에요.", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            startActivity(ProfileEditActivity.intent(requireContext(), cachedProfile));
+        });
         view.findViewById(R.id.btn_my_archive).setOnClickListener(v -> openArchiveTab());
         view.findViewById(R.id.btn_my_friends).setOnClickListener(v ->
                 startActivity(new Intent(requireContext(), FriendListActivity.class)));
@@ -178,12 +185,24 @@ public class MyFragment extends Fragment {
         description.setText(noDescription ? "소개를 적어 보세요" : p.userDescription);
         description.setTextColor(requireContext().getColor(noDescription ? R.color.text_secondary : R.color.text_primary));
 
+        bindAvatar(p.profileImgUrl);
+
         setText(R.id.tv_my_sticker_count, String.valueOf(p.stickerCount));
         setText(R.id.tv_my_record_count, String.valueOf(p.recordCount));
         setText(R.id.tv_my_friend_count, String.valueOf(p.friendCount));
 
         bindLevel(p);
         bindRecentStickers(p.recentStickers);
+    }
+
+    /** 프로필 사진 (없으면 기본 아이콘) */
+    private void bindAvatar(@Nullable String url) {
+        ImageView avatar = root.findViewById(R.id.iv_my_avatar);
+        View fallback = root.findViewById(R.id.iv_my_avatar_default);
+        boolean has = url != null && !url.isEmpty();
+        avatar.setVisibility(has ? View.VISIBLE : View.GONE);
+        fallback.setVisibility(has ? View.GONE : View.VISIBLE);
+        if (has) Glide.with(this).load(url).centerCrop().into(avatar);
     }
 
     /** 칭호 + 진행 막대: "Lv. 6까지 6개 남았어요", "24 / 30" */

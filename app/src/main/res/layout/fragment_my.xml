@@ -73,7 +73,7 @@
                 android:layout_height="77dp"
                 android:background="@drawable/bg_profile_avatar">
 
-                <!-- 서버 프로필 응답에 사진 주소가 생기기 전까지는 기본 아이콘 -->
+                <!-- 프로필 사진이 없으면 기본 아이콘 (사진은 iv_my_avatar) -->
                 <ImageView
                     android:id="@+id/iv_my_avatar_default"
                     android:layout_width="36dp"
