@@ -209,9 +209,22 @@
 
             <View style="@style/ProfileStatDivider" />
 
-            <LinearLayout style="@style/ProfileStat">
-                <TextView android:id="@+id/tv_my_friend_count" style="@style/ProfileStatNumber" android:text="0" />
-                <TextView style="@style/ProfileStatLabel" android:text="친구" />
+            <LinearLayout
+                android:id="@+id/btn_my_friends"
+                style="@style/ProfileStat"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="?attr/selectableItemBackground">
+
+                <TextView
+                    android:id="@+id/tv_my_friend_count"
+                    style="@style/ProfileStatNumber"
+                    android:text="0" />
+
+                <TextView
+                    style="@style/ProfileStatLabel"
+                    android:text="친구" />
+
             </LinearLayout>
         </LinearLayout>
 

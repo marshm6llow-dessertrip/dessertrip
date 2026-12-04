@@ -6,6 +6,7 @@ import retrofit2.http.GET;
 import retrofit2.http.POST;
 import retrofit2.http.Query;
 import retrofit2.http.Path;
+import retrofit2.http.DELETE;
 public interface FriendApi {
 
     // 친구 코드로 사용자 검색
@@ -31,6 +32,12 @@ public interface FriendApi {
     @GET("api/v1/users/me/friends")
     Call<FriendListDto> getFriends(
             @Query("keyword") String keyword
+    );
+
+    // 친구 삭제
+    @DELETE("api/v1/users/me/friends/{friendId}")
+    Call<FriendDeleteResponse> deleteFriend(
+            @Path("friendId") int friendId
     );
 
     // 스티커 선물 보내기

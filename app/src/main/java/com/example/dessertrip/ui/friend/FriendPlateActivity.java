@@ -52,6 +52,9 @@ public class FriendPlateActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_friend_plate);
 
+        findViewById(R.id.btn_friend_plate_back)
+                .setOnClickListener(v -> finish());
+
         dessertPlate = findViewById(R.id.layout_dessert_plate);
 
         dessertPlate.setOnClickListener(v ->

@@ -62,6 +62,17 @@ public class FriendRepository {
         );
     }
 
+    // 친구 삭제
+    public Call<FriendDeleteResponse> deleteFriend(
+            int friendId,
+            ApiCallback<FriendDeleteResponse> callback
+    ) {
+        return parser.enqueue(
+                api.deleteFriend(friendId),
+                callback
+        );
+    }
+
     // 스티커 선물 보내기
     public Call<StickerGiftCreateResponse> sendStickerGift(
             int stickerId,
