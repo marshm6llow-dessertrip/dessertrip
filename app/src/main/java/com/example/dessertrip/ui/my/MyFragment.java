@@ -32,6 +32,7 @@ import com.example.dessertrip.ui.community.PostWriteActivity;
 import com.example.dessertrip.ui.record.RecordActivity;
 import com.example.dessertrip.ui.settings.SettingsActivity;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
+import com.example.dessertrip.ui.friend.FriendListActivity;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -99,6 +100,8 @@ public class MyFragment extends Fragment {
                 startActivity(new Intent(requireContext(), SettingsActivity.class)));
         view.findViewById(R.id.btn_my_edit).setOnClickListener(v -> comingSoon("프로필 편집"));
         view.findViewById(R.id.btn_my_archive).setOnClickListener(v -> openArchiveTab());
+        view.findViewById(R.id.btn_my_friends).setOnClickListener(v ->
+                startActivity(new Intent(requireContext(), FriendListActivity.class)));
         view.findViewById(R.id.tab_my_posts).setOnClickListener(v -> selectTab(TAB_POSTS));
         view.findViewById(R.id.tab_my_records).setOnClickListener(v -> selectTab(TAB_RECORDS));
         view.findViewById(R.id.tab_my_saved).setOnClickListener(v -> selectTab(TAB_SAVED));
