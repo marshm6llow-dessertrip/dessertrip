@@ -198,21 +198,6 @@
                     android:lineSpacingExtra="4dp"
                     tools:text="크림이 구름처럼 가벼워요." />
 
-                <TextView
-                    android:id="@+id/tv_store_info"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
-                    android:paddingStart="14dp"
-                    android:paddingEnd="14dp"
-                    android:paddingTop="9dp"
-                    android:paddingBottom="9dp"
-                    android:background="@drawable/bg_comment_input"
-                    android:text="가게 정보 보기  →"
-                    android:textColor="@color/primary"
-                    android:textSize="13sp"
-                    android:textStyle="bold" />
-
             </LinearLayout>
 
             <!-- 좋아요 및 댓글 수 -->
@@ -333,12 +318,15 @@
 
         <TextView
             android:id="@+id/tv_comment_submit"
-            android:layout_width="40dp"
-            android:layout_height="match_parent"
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:layout_marginStart="8dp"
+            android:paddingHorizontal="12dp"
             android:gravity="center"
-            android:text="↑"
+            android:text="등록"
             android:textColor="@color/primary"
-            android:textSize="22sp" />
+            android:textSize="13sp"
+            android:textStyle="bold" />
 
     </LinearLayout>
 
