@@ -249,14 +249,13 @@
                     android:layout_height="1dp"
                     android:layout_weight="1" />
 
-                <TextView
+                <ImageView
                     android:id="@+id/tv_bookmark"
-                    android:layout_width="36dp"
-                    android:layout_height="36dp"
-                    android:gravity="center"
-                    android:text="☆"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="22sp" />
+                    android:layout_width="28dp"
+                    android:layout_height="28dp"
+                    android:src="@drawable/ic_bookmark"
+                    android:contentDescription="북마크"
+                    android:gravity="center"/>
 
             </LinearLayout>
 
