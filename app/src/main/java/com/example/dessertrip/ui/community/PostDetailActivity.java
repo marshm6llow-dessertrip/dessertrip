@@ -57,7 +57,7 @@ public class PostDetailActivity extends AppCompatActivity {
     private ImageView ivLike;
     private TextView tvLikeCount;
     private TextView tvCommentCount;
-    private TextView tvBookmarkBtn;
+    private ImageView tvBookmarkBtn;
     private EditText etComment;
     private TextView btnSubmitComment;
     private LinearLayout layoutComments;
@@ -260,11 +260,9 @@ public class PostDetailActivity extends AppCompatActivity {
     private void updateBookmarkUi() {
         if (tvBookmarkBtn == null) return;
         if (isBookmarked) {
-            tvBookmarkBtn.setText("★");
-            tvBookmarkBtn.setTextColor(Color.parseColor("#FFB800"));
+            tvBookmarkBtn.setImageResource(R.drawable.ic_bookmark_check);   // 채워진 이미지
         } else {
-            tvBookmarkBtn.setText("☆");
-            tvBookmarkBtn.setTextColor(ContextCompat.getColor(this, R.color.text_secondary));
+            tvBookmarkBtn.setImageResource(R.drawable.ic_bookmark);  // 빈 이미지
         }
     }
 
