@@ -101,12 +101,6 @@ public class PostDetailActivity extends AppCompatActivity {
         if (btnSubmitComment != null) {
             btnSubmitComment.setOnClickListener(v -> submitComment());
         }
-
-        View btnStore = findViewById(R.id.tv_store_info);
-        if (btnStore != null) {
-            btnStore.setOnClickListener(v ->
-                    Toast.makeText(this, "가게 상세 화면 준비 중입니다", Toast.LENGTH_SHORT).show());
-        }
     }
 
     @Override
