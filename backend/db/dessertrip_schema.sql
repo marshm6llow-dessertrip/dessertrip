@@ -302,6 +302,7 @@ CREATE TABLE IF NOT EXISTS `post` (
     `post_category_id` INT NOT NULL COMMENT '게시글 종류',
     `cafe_id` INT NULL COMMENT '방문한 카페 id',
     `dessert_id` INT NULL COMMENT '등록한 디저트 id',
+    `dessert_category_id` INT NULL COMMENT '공유 당시 디저트 카테고리 ID',
     `cafe_menu_id` INT NULL COMMENT '카페 메뉴 id',
     `visit_date` DATE NULL COMMENT '방문일자',
     `rating` DECIMAL(2,1) NULL COMMENT '별점',
@@ -316,6 +317,7 @@ CREATE TABLE IF NOT EXISTS `post` (
     CONSTRAINT fk_post_category FOREIGN KEY (post_category_id) REFERENCES `post_category` (id),
     CONSTRAINT fk_post_cafe FOREIGN KEY (cafe_id) REFERENCES `cafe` (id),
     CONSTRAINT fk_post_dessert FOREIGN KEY (dessert_id) REFERENCES `dessert` (id),
+    CONSTRAINT fk_post_dessert_category FOREIGN KEY (dessert_category_id) REFERENCES `dessert_category` (id),
     CONSTRAINT fk_post_menu FOREIGN KEY (cafe_menu_id) REFERENCES `cafe_menu` (id),
     CONSTRAINT fk_post_sticker FOREIGN KEY (sticker_id) REFERENCES `sticker` (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='유저가 작성한 게시글 (이미지는 post_image)';

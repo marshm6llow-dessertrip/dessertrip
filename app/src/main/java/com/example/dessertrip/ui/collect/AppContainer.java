@@ -18,6 +18,8 @@ import com.example.dessertrip.ui.collect.core.network.UnauthorizedInterceptor;
 import com.example.dessertrip.ui.collect.data.DessertApi;
 import com.example.dessertrip.ui.collect.data.DessertRepository;
 
+import com.example.dessertrip.ui.trending.data.TrendingDessertApi;
+import com.example.dessertrip.ui.trending.data.TrendingDessertRepository;
 import com.google.gson.Gson;
 
 import java.util.concurrent.TimeUnit;
@@ -41,6 +43,7 @@ public class AppContainer {
     public final AuthRepository authRepository;                     // 추가
     public final PostRepository postRepository;
     public final CafeRepository cafeRepository;
+    public final TrendingDessertRepository trendingDessertRepository;
     public final BackgroundRemover backgroundRemover;
 
     public AppContainer(Context context) {
@@ -81,5 +84,10 @@ public class AppContainer {
         postRepository = new PostRepository(communityApi, parser, gson);
         CafeApi cafeApi = retrofit.create(CafeApi.class);
         cafeRepository = new CafeRepository(cafeApi, parser);
+        TrendingDessertApi trendingApi =
+                retrofit.create(TrendingDessertApi.class);
+
+        trendingDessertRepository =
+                new TrendingDessertRepository(trendingApi, parser);
     }
 }
