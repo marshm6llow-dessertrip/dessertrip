@@ -69,6 +69,10 @@ public interface CommunityApi {
     @DELETE("api/v1/comments/{commentId}/likes")
     Call<CommentLikeResponse> unlikeComment(@Path("commentId") int commentId);
 
+    // ---- 내 정보 조회 (본인 확인용) ----
+    @GET("api/v1/users/me/profile")
+    Call<MyProfileDto> getMyProfile();
+
     // ---- DTOs ----
     class PostListResponse {
         public List<PostSummaryDto> posts;
@@ -177,5 +181,9 @@ public interface CommunityApi {
     }
     class MessageResponse {
         public String message;
+    }
+    class MyProfileDto {
+        @SerializedName("user_id") public Integer userId;
+        @SerializedName("user_name") public String userName;
     }
 }

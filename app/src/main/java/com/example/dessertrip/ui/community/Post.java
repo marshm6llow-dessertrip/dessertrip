@@ -39,7 +39,10 @@ public class Post {
         this.rating = rating;
         this.images = images != null ? images : Collections.emptyList();
     }
+    private int author_id;
 
+    public int getAuthor_id() { return author_id; }
+    public void setAuthor_id(int author_id) { this.author_id = author_id; }
     public int getPost_id() { return post_id; }
     public int getPost_category_id() { return post_category_id; }
     public String getPost_title() { return post_title; }

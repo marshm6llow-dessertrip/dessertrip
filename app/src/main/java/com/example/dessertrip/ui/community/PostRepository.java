@@ -75,7 +75,8 @@ public class PostRepository {
                 int catId = (d.category != null) ? d.category.id : 1;
                 String author = (d.author != null && d.author.userName != null) ? d.author.userName : "익명";
                 String text = d.postText != null ? d.postText : "";
-                callback.onSuccess(new Post(
+
+                Post post = new Post(
                         d.postId,
                         catId,
                         d.postTitle,
@@ -88,7 +89,11 @@ public class PostRepository {
                         d.isBookmarked,
                         d.rating,
                         d.images
-                ));
+                );
+                if (d.author != null) {
+                    post.setAuthor_id(d.author.userId);
+                }
+                callback.onSuccess(post);
             }
 
             @Override
@@ -96,6 +101,9 @@ public class PostRepository {
                 callback.onError(error);
             }
         });
+    }
+    public void getMyProfile(ApiCallback<CommunityApi.MyProfileDto> callback) {
+        parser.enqueue(api.getMyProfile(), callback);
     }
 
     public void add(String title, String content, ApiCallback<Post> callback) {

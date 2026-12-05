@@ -42,6 +42,11 @@ public class PostDetailActivity extends AppCompatActivity {
     public static final int CATEGORY_FREE = 1;
     public static final int CATEGORY_NOTE = 3;
 
+    private Integer currentUserId = null;
+    private String currentUserName = null;
+    private int postAuthorId = -1;
+    private String postAuthorName = null;
+
     private int postId;
     private int categoryId;
     private boolean isLiked = false;
@@ -59,6 +64,12 @@ public class PostDetailActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        View btnMenu = findViewById(R.id.tv_menu);
+        if (btnMenu != null) {
+            btnMenu.setVisibility(View.GONE);
+            btnMenu.setOnClickListener(v -> showMenu(v));
+        }
+        loadMyProfile();
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
 
@@ -102,6 +113,38 @@ public class PostDetailActivity extends AppCompatActivity {
             btnSubmitComment.setOnClickListener(v -> submitComment());
         }
     }
+    private void loadMyProfile() {
+        DessertApplication.container(this).postRepository.getMyProfile(
+                new ApiCallback<CommunityApi.MyProfileDto>() {
+                    @Override
+                    public void onSuccess(CommunityApi.MyProfileDto me) {
+                        if (me != null) {
+                            currentUserId = me.userId;
+                            currentUserName = me.userName;
+                            updatePostMenuVisibility();
+                            loadComments(); // 내 정보 로드 완료 후 댓글 버튼 다시 갱신
+                        }
+                    }
+
+                    @Override
+                    public void onError(ApiError error) {
+                        // 비로그인 등 실패 시 메뉴 숨김 유지
+                    }
+                });
+    }
+
+    private boolean isMine(int targetUserId, String targetUserName) {
+        if (currentUserId != null && targetUserId > 0) {
+            return currentUserId == targetUserId;
+        }
+        return currentUserName != null && currentUserName.equals(targetUserName);
+    }
+
+    private void updatePostMenuVisibility() {
+        View btnMenu = findViewById(R.id.tv_menu);
+        if (btnMenu == null) return;
+        btnMenu.setVisibility(isMine(postAuthorId, postAuthorName) ? View.VISIBLE : View.GONE);
+    }
 
     @Override
     protected void onResume() {
@@ -141,6 +184,10 @@ public class PostDetailActivity extends AppCompatActivity {
                     finish();
                     return;
                 }
+                postAuthorId = post.getAuthor_id();
+                postAuthorName = post.getAuthor_name();
+                updatePostMenuVisibility();
+
                 categoryId = post.getPost_category_id();
                 setTextIfExists(R.id.tv_post_title, post.getPost_title());
                 setTextIfExists(R.id.tv_post_content, post.getPost_content());
@@ -414,21 +461,23 @@ public class PostDetailActivity extends AppCompatActivity {
 
         topBar.addView(nameDateCol);
 
-        TextView tvEdit = new TextView(this);
-        tvEdit.setText("수정");
-        tvEdit.setTextColor(ContextCompat.getColor(this, R.color.text_secondary));
-        tvEdit.setTextSize(12.5f);
-        tvEdit.setPadding(dp(8), dp(4), dp(6), dp(4));
-        tvEdit.setOnClickListener(v -> startEditComment(item));
-        topBar.addView(tvEdit);
+        if (isMine(item.userId, item.userName)) {
+            TextView tvEdit = new TextView(this);
+            tvEdit.setText("수정");
+            tvEdit.setTextColor(ContextCompat.getColor(this, R.color.text_secondary));
+            tvEdit.setTextSize(12.5f);
+            tvEdit.setPadding(dp(8), dp(4), dp(6), dp(4));
+            tvEdit.setOnClickListener(v -> startEditComment(item));
+            topBar.addView(tvEdit);
 
-        TextView tvDelete = new TextView(this);
-        tvDelete.setText("삭제");
-        tvDelete.setTextColor(ContextCompat.getColor(this, R.color.text_secondary));
-        tvDelete.setTextSize(12.5f);
-        tvDelete.setPadding(dp(6), dp(4), 0, dp(4));
-        tvDelete.setOnClickListener(v -> confirmDeleteComment(item.commentId));
-        topBar.addView(tvDelete);
+            TextView tvDelete = new TextView(this);
+            tvDelete.setText("삭제");
+            tvDelete.setTextColor(ContextCompat.getColor(this, R.color.text_secondary));
+            tvDelete.setTextSize(12.5f);
+            tvDelete.setPadding(dp(6), dp(4), 0, dp(4));
+            tvDelete.setOnClickListener(v -> confirmDeleteComment(item.commentId));
+            topBar.addView(tvDelete);
+        }
 
         row.addView(topBar);
 
