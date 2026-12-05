@@ -8,6 +8,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 public interface PostRepository extends JpaRepository<Post, Integer> {
@@ -34,4 +35,37 @@ public interface PostRepository extends JpaRepository<Post, Integer> {
     @Query("SELECT p FROM Post p LEFT JOIN PostLike pl ON pl.postId = p.id " +
             "GROUP BY p ORDER BY COUNT(pl.id) DESC, p.createdAt DESC, p.id DESC")
     Page<Post> findAllOrderByPopular(Pageable pageable);
+
+    // 최근 공유된 테이스팅 노트의 인기 디저트 카테고리 TOP 3
+    @Query(value = """
+        SELECT
+            dc.id AS categoryId,
+            dc.category_name AS categoryName,
+            COUNT(DISTINCT p.user_id) AS userCount
+        FROM post p
+        JOIN post_category pc
+            ON p.post_category_id = pc.id
+        JOIN dessert_category dc
+            ON p.dessert_category_id = dc.id
+        WHERE pc.category_name = '테이스팅 노트'
+          AND pc.deleted_at IS NULL
+          AND p.deleted_at IS NULL
+          AND dc.deleted_at IS NULL
+          AND dc.is_active = 1
+          AND p.created_at >= :startTime
+          AND p.created_at <= :endTime
+        GROUP BY dc.id, dc.category_name
+        ORDER BY userCount DESC, dc.id DESC
+        LIMIT 3
+        """, nativeQuery = true)
+    List<TrendingCategoryRow> findTrendingCategories(
+            @Param("startTime") LocalDateTime startTime,
+            @Param("endTime") LocalDateTime endTime
+    );
+
+    interface TrendingCategoryRow {
+        Integer getCategoryId();
+        String getCategoryName();
+        Long getUserCount();
+    }
 }

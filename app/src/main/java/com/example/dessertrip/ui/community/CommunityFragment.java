@@ -22,6 +22,7 @@ import android.widget.ImageView;
 import com.bumptech.glide.Glide;
 import com.example.dessertrip.ui.friend.FriendPlateActivity;
 import com.example.dessertrip.ui.friend.data.FriendListDto;
+import com.example.dessertrip.ui.trending.data.TrendingDessertDto;
 
 import retrofit2.Call;
 import java.util.List;
@@ -29,6 +30,14 @@ import java.util.List;
 public class CommunityFragment extends Fragment {
 
     private View[] previewItems;
+
+    private TextView[] trendingRankViews;
+    private TextView trendingUpdatedAt;
+    private TextView trendingStatus;
+    private View trendingItems;
+
+    private Call<TrendingDessertDto> trendingCall;
+    private int trendingLoadVersion = 0;
 
     private LinearLayout layoutFriendList;
     private TextView friendStatus;
@@ -43,6 +52,20 @@ public class CommunityFragment extends Fragment {
                              @Nullable ViewGroup container,
                              @Nullable Bundle savedInstanceState) {
         View view = inflater.inflate(R.layout.fragment_community, container, false);
+        trendingUpdatedAt =
+                view.findViewById(R.id.tv_trending_updated_at);
+
+        trendingStatus =
+                view.findViewById(R.id.tv_trending_status);
+
+        trendingItems =
+                view.findViewById(R.id.layout_trending_items);
+
+        trendingRankViews = new TextView[]{
+                view.findViewById(R.id.tv_trending_rank_1),
+                view.findViewById(R.id.tv_trending_rank_2),
+                view.findViewById(R.id.tv_trending_rank_3)
+        };
 
         view.findViewById(R.id.tv_more_posts).setOnClickListener(v ->
                 startActivity(new Intent(requireContext(), PostListActivity.class)));
@@ -72,6 +95,85 @@ public class CommunityFragment extends Fragment {
 
         loadRecentPosts();
         loadFriends();
+        loadTrendingDesserts();
+    }
+
+    private void loadTrendingDesserts() {
+        if (trendingRankViews == null) return;
+
+        final int version = ++trendingLoadVersion;
+
+        if (trendingCall != null) {
+            trendingCall.cancel();
+        }
+
+        trendingItems.setVisibility(View.GONE);
+        trendingUpdatedAt.setVisibility(View.GONE);
+        trendingStatus.setVisibility(View.VISIBLE);
+        trendingStatus.setText("인기 디저트 불러오는 중...");
+
+        trendingCall = DessertApplication.container(requireContext())
+                .trendingDessertRepository.getTrendingDesserts(
+                        new ApiCallback<TrendingDessertDto>() {
+
+                            @Override
+                            public void onSuccess(TrendingDessertDto data) {
+                                if (!isAdded()
+                                        || trendingRankViews == null
+                                        || version != trendingLoadVersion) return;
+
+                                for (TextView rankView : trendingRankViews) {
+                                    rankView.setVisibility(View.GONE);
+                                }
+
+                                if (data != null && data.updatedAt != null) {
+                                    String time = data.updatedAt.replace("T", " ");
+
+                                    if (time.length() >= 16) {
+                                        time = time.substring(0, 16);
+                                    }
+
+                                    trendingUpdatedAt.setText(time + " 기준");
+                                    trendingUpdatedAt.setVisibility(View.VISIBLE);
+                                }
+
+                                if (data == null
+                                        || data.items == null
+                                        || data.items.isEmpty()) {
+
+                                    trendingStatus.setText("아직 집계된 인기 디저트가 없어요.");
+                                    trendingStatus.setVisibility(View.VISIBLE);
+                                    return;
+                                }
+
+                                trendingStatus.setVisibility(View.GONE);
+                                trendingItems.setVisibility(View.VISIBLE);
+
+                                int count = Math.min(data.items.size(), 3);
+
+                                for (int i = 0; i < count; i++) {
+                                    TrendingDessertDto.Item item = data.items.get(i);
+
+                                    trendingRankViews[i].setText(
+                                            item.rank + " " + item.categoryName
+                                    );
+
+                                    trendingRankViews[i].setVisibility(View.VISIBLE);
+                                }
+                            }
+
+                            @Override
+                            public void onError(ApiError error) {
+                                if (!isAdded()
+                                        || trendingRankViews == null
+                                        || version != trendingLoadVersion) return;
+
+                                trendingItems.setVisibility(View.GONE);
+                                trendingUpdatedAt.setVisibility(View.GONE);
+                                trendingStatus.setVisibility(View.VISIBLE);
+                                trendingStatus.setText("인기 디저트를 불러오지 못했어요.");
+                            }
+                        });
     }
 
     private void loadRecentPosts() {
@@ -251,6 +353,18 @@ public class CommunityFragment extends Fragment {
         layoutFriendList = null;
         friendStatus = null;
         friendScroll = null;
+
+        trendingLoadVersion++;
+
+        if (trendingCall != null) {
+            trendingCall.cancel();
+            trendingCall = null;
+        }
+
+        trendingRankViews = null;
+        trendingUpdatedAt = null;
+        trendingStatus = null;
+        trendingItems = null;
 
         super.onDestroyView();
     }

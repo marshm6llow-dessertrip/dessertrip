@@ -36,6 +36,9 @@ public class Post extends BaseTimeEntity {
     @Column(name = "dessert_id")
     private Integer dessertId;
 
+    @Column(name = "dessert_category_id")
+    private Integer dessertCategoryId;
+
     @Column(name = "cafe_menu_id")
     private Integer cafeMenuId;
 
@@ -71,6 +74,9 @@ public class Post extends BaseTimeEntity {
     public void copyFrom(Dessert d) {
         this.cafeId = d.getCafe() == null ? null : d.getCafe().getId();
         this.dessertId = d.getId();
+        this.dessertCategoryId = d.getCategory() == null
+                ? null
+                : d.getCategory().getId();
         this.stickerId = d.getSticker().getId();
         this.visitDate = d.getVisitDate();
         this.rating = d.getRating();
@@ -115,7 +121,9 @@ public class Post extends BaseTimeEntity {
     }
 
     public Integer getId() { return id; }
-
+    public Integer getDessertCategoryId() {
+        return dessertCategoryId;
+    }
     public Integer getDessertId() { return dessertId; }
 
     public String getPostTitle() { return postTitle; }
