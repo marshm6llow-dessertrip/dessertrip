@@ -91,7 +91,7 @@ public class ArchiveFragment extends Fragment {
 
     @Override public void onResume() {
         super.onResume();
-        vm.refresh(); // 기록/플레이트 수정 후 돌아왔을 때 최신화
+        vm.refreshIfLoaded(); // 기록/플레이트 수정 후 돌아왔을 때 최신화 (첫 진입은 생성자가 이미 불러서 건너뜀)
     }
 
     /** 배너의 자연스러운 자리가 화면 아래보다 더 아래에 있으면, 그만큼 위로 끌어올려 화면 아래에 붙인다 */
@@ -157,7 +157,15 @@ public class ArchiveFragment extends Fragment {
             Window w = detailDialog.getWindow();
             w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
             DisplayMetrics dm = getResources().getDisplayMetrics();
-            w.setLayout((int) (dm.widthPixels * 0.92f), ViewGroup.LayoutParams.WRAP_CONTENT);
+            // 좌우 여백은 최소 24dp(또는 화면 너비의 6%) 이상, 태블릿에서는 너무 넓어지지 않게 최대 420dp
+            final int sideMargin = Math.max((int) (24 * dm.density), (int) (dm.widthPixels * 0.06f));
+            final int width = Math.min(dm.widthPixels - 2 * sideMargin, (int) (420 * dm.density));
+            // 위아래도 최소 64dp는 남겨 바깥을 눌러 닫을 수 있게, 내용이 더 길면 팝업 안에서 스크롤
+            final int maxHeight = dm.heightPixels - 2 * (int) (64 * dm.density);
+            w.setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT);
+            db.getRoot().addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+                if (v.getHeight() > maxHeight) w.setLayout(width, maxHeight);
+            });
             detailDialog.setOnDismissListener(d -> {
                 if (detailDialog != null) { // 사용자가 직접 닫은 경우
                     detailDialog = null;
