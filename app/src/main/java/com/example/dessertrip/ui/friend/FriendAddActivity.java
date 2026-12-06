@@ -12,7 +12,8 @@ import android.widget.TextView;
 import android.widget.Toast;
 import android.text.Editable;
 import android.text.TextWatcher;
-
+import android.widget.ImageView;
+import com.bumptech.glide.Glide;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
@@ -34,6 +35,7 @@ public class FriendAddActivity extends AppCompatActivity {
     private TextView tvFriendName;
     private TextView tvFriendCode;
     private TextView tvFriendBio;
+    private ImageView ivFriendSearchProfile;
 
     private EditText etFriendCode;
     private LinearLayout layoutFriendResult;
@@ -69,6 +71,8 @@ public class FriendAddActivity extends AppCompatActivity {
         tvFriendName = findViewById(R.id.tv_friend_name);
         tvFriendCode = findViewById(R.id.tv_friend_code);
         tvFriendBio = findViewById(R.id.tv_friend_bio);
+        ivFriendSearchProfile =
+                findViewById(R.id.iv_friend_search_profile);
 
         etFriendCode = findViewById(R.id.et_friend_code);
         layoutFriendResult = findViewById(R.id.layout_friend_result);
@@ -219,6 +223,12 @@ public class FriendAddActivity extends AppCompatActivity {
 
                         tvFriendName.setText(data.nickname);
                         tvFriendCode.setText(data.friendCode);
+                        Glide.with(FriendAddActivity.this)
+                                .load(data.profileImageUrl)
+                                .placeholder(R.drawable.profile_sample)
+                                .fallback(R.drawable.profile_sample)
+                                .error(R.drawable.profile_sample)
+                                .into(ivFriendSearchProfile);
 
                         tvFriendBio.setText(
                                 data.description == null
