@@ -93,7 +93,11 @@ public class PlateFragment extends Fragment {
         vm.loading.observe(getViewLifecycleOwner(), l -> updateState());
         vm.error.observe(getViewLifecycleOwner(), e -> updateState());
         vm.plate.observe(getViewLifecycleOwner(), this::bindPlateData);
-        vm.placed.observe(getViewLifecycleOwner(), list -> { renderChips(); dessertPlate.post(this::renderDessertStickers); });
+        vm.placed.observe(getViewLifecycleOwner(), list -> {
+            b.tvTotalCount.setText((list == null ? 0 : list.size()) + "개");
+            renderChips();
+            dessertPlate.post(this::renderDessertStickers);
+        });
         vm.category.observe(getViewLifecycleOwner(), c -> { renderChips(); dessertPlate.post(this::renderDessertStickers); });
         ViewModels.showMessages(this, vm.message);
     }
@@ -135,9 +139,6 @@ public class PlateFragment extends Fragment {
         b.tvTopCategory1.setText(top[0]);
         b.tvTopCategory2.setText(top[1]);
         b.tvTopCategory3.setText(top[2]);
-
-        // 전체 수집 개수
-        b.tvTotalCount.setText(collected + "개 수집");
     }
 
     /** (우리 코드) 칩: 접시 위에 놓인 스티커를 카테고리별로 센다. 누르면 그 종류만 접시에 보인다. */
