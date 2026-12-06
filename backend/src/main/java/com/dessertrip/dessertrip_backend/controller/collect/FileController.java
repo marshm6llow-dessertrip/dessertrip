@@ -29,7 +29,8 @@ public class FileController {
         Resource resource = fileStorage.load(fileName);
         return ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType(fileStorage.contentType(fileName)))
-                .cacheControl(CacheControl.maxAge(1, TimeUnit.HOURS))
+                // 파일명이 UUID 라 같은 이름의 내용이 바뀌지 않는다 → 오래 캐시해도 안전
+                .cacheControl(CacheControl.maxAge(365, TimeUnit.DAYS).cachePublic().immutable())
                 .body(resource);
     }
 }

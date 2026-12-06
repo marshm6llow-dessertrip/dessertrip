@@ -3,6 +3,8 @@ package com.dessertrip.dessertrip_backend.repository.collect;
 import com.dessertrip.dessertrip_backend.entity.collect.Dessert;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 import java.util.Optional;
@@ -27,6 +29,12 @@ public interface DessertRepository extends JpaRepository<Dessert, Integer> {
     long countByUserIdAndStickerPresentFalse(Integer userId);
 
     long countByUserIdAndCategoryIdAndStickerPresentFalse(Integer userId, Integer categoryId);
+
+    /** 카테고리별 개수를 한 번에: [categoryId, count] (선물 스티커 제외). 카테고리마다 count 쿼리를 날리지 않기 위해 사용 */
+    @Query("select d.category.id, count(d) from Dessert d "
+            + "where d.userId = :userId and d.sticker.present = false and d.category is not null "
+            + "group by d.category.id")
+    List<Object[]> countByCategoryForUser(@Param("userId") Integer userId);
 
     /** 테이스팅 노트(별점)를 쓴 개수 */
     long countByUserIdAndRatingIsNotNull(Integer userId);
