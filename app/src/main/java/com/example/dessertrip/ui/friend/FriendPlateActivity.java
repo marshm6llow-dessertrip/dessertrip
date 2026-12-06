@@ -14,7 +14,9 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 import androidx.core.content.res.ResourcesCompat;
-
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import com.bumptech.glide.Glide;
 import com.example.dessertrip.R;
 import com.example.dessertrip.ui.collect.DessertApplication;
@@ -51,6 +53,28 @@ public class FriendPlateActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_friend_plate);
+        ViewCompat.setOnApplyWindowInsetsListener(
+                findViewById(R.id.friend_plate_root),
+                (v, insets) -> {
+                    Insets bars = insets.getInsets(
+                            WindowInsetsCompat.Type.systemBars()
+                                    | WindowInsetsCompat.Type.displayCutout()
+                    );
+
+                    v.setPadding(
+                            bars.left,
+                            bars.top,
+                            bars.right,
+                            bars.bottom
+                    );
+
+                    return insets;
+                }
+        );
+
+        ViewCompat.requestApplyInsets(
+                findViewById(R.id.friend_plate_root)
+        );
 
         findViewById(R.id.btn_friend_plate_back)
                 .setOnClickListener(v -> finish());

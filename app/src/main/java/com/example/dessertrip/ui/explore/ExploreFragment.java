@@ -15,6 +15,9 @@ import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
@@ -149,7 +152,27 @@ public class ExploreFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
+// 상태바 아래부터 탐색 콘텐츠가 시작되도록 처리
+        View content = view.findViewById(R.id.explore_content);
+        int baseTop = content.getPaddingTop();
 
+        ViewCompat.setOnApplyWindowInsetsListener(content, (v, insets) -> {
+            Insets bars = insets.getInsets(
+                    WindowInsetsCompat.Type.statusBars()
+                            | WindowInsetsCompat.Type.displayCutout()
+            );
+
+            v.setPadding(
+                    v.getPaddingLeft(),
+                    baseTop + bars.top,
+                    v.getPaddingRight(),
+                    v.getPaddingBottom()
+            );
+
+            return insets;
+        });
+
+        ViewCompat.requestApplyInsets(content);
         // 알림 종 → 알림 화면 / 카페 카드 → 카페 상세 시트 (담당: 배시온)
         view.findViewById(R.id.btn_explore_notification).setOnClickListener(v ->
                 startActivity(new android.content.Intent(requireContext(), NotificationActivity.class)));
