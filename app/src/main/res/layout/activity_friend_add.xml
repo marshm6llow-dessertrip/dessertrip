@@ -185,12 +185,14 @@
                 android:orientation="horizontal">
 
                 <ImageView
+                    android:id="@+id/iv_friend_search_profile"
                     android:layout_width="50dp"
                     android:layout_height="50dp"
                     android:padding="0dp"
                     android:layout_margin="0dp"
                     android:scaleType="fitCenter"
-                    android:src="@drawable/dessert_donut" />
+                    android:contentDescription="친구 프로필 이미지"
+                    android:src="@drawable/profile_sample" />
 
                 <LinearLayout
                     android:layout_width="0dp"
