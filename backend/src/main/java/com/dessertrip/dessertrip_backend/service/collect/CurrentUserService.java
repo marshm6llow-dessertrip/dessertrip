@@ -55,9 +55,8 @@ public class CurrentUserService {
                     "인증 정보가 올바르지 않거나 만료되었습니다. 다시 로그인해 주세요.");
         }
 
-        return userRepository.findFirstByOrderByIdAsc()
-                .orElseThrow(() -> new ApiException(ErrorCode.UNAUTHORIZED,
-                        "사용자 정보가 없습니다. user 테이블에 사용자를 먼저 등록해 주세요."));
+        throw new ApiException(ErrorCode.UNAUTHORIZED,
+                "로그인이 필요합니다. 다시 로그인해 주세요.");
     }
 
     private boolean hasAuthorizationHeader() {
