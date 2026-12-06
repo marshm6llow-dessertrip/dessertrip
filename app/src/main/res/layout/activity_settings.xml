@@ -239,18 +239,49 @@
                 android:text="작성한 내용은 메일로 디저트립 팀에 전달되고, 확인 후 등록해 드려요." />
 
             <!-- 계정 -->
+            <!-- 계정 -->
             <TextView
                 style="@style/SettingsSectionTitle"
                 android:text="계정" />
 
-            <LinearLayout
-                android:id="@+id/card_settings_withdraw"
-                style="@style/SettingsCard"
-                android:clickable="true"
-                android:focusable="true"
-                android:foreground="?attr/selectableItemBackground">
+            <LinearLayout style="@style/SettingsCard">
 
-                <LinearLayout style="@style/SettingsRow">
+                <!-- 로그아웃 -->
+                <LinearLayout
+                    android:id="@+id/card_settings_logout"
+                    style="@style/SettingsRow"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:background="?attr/selectableItemBackground">
+
+                    <TextView
+                        style="@style/SettingsRowTitle"
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:text="로그아웃" />
+
+                    <ImageView
+                        android:layout_width="22dp"
+                        android:layout_height="22dp"
+                        android:layout_marginStart="8dp"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_settings_chevron_right" />
+
+                </LinearLayout>
+
+                <!-- 구분선 -->
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:background="@color/stroke" />
+
+                <!-- 회원 탈퇴 -->
+                <LinearLayout
+                    android:id="@+id/card_settings_withdraw"
+                    style="@style/SettingsRow"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:background="?attr/selectableItemBackground">
 
                     <TextView
                         style="@style/SettingsRowTitle"
@@ -266,7 +297,9 @@
                         android:importantForAccessibility="no"
                         android:src="@drawable/ic_settings_chevron_right"
                         android:tint="@color/primary" />
+
                 </LinearLayout>
+
             </LinearLayout>
 
             <TextView

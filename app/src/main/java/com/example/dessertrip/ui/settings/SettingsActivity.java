@@ -25,6 +25,10 @@ import com.example.dessertrip.R;
 import com.example.dessertrip.ui.auth.DeleteAccountActivity;
 import com.example.dessertrip.ui.cafe.register.CafeRegisterActivity;
 
+import androidx.appcompat.app.AlertDialog;
+import com.example.dessertrip.ui.auth.StartActivity;
+import com.example.dessertrip.ui.collect.DessertApplication;
+
 /**
  * 설정 — Figma "설정". (담당: 배시온)
  * - 알림 수신 / 혜택 및 이벤트 알림: 기기에 저장만 한다 (아직 푸시 알림이 없어서, 생기면 isNotificationOn() 으로 확인)
@@ -77,6 +81,10 @@ public class SettingsActivity extends AppCompatActivity {
 
         findViewById(R.id.card_settings_cafe_inquiry).setOnClickListener(v ->
                 startActivity(new Intent(this, CafeRegisterActivity.class)));
+
+        // 로그아웃
+        findViewById(R.id.card_settings_logout).setOnClickListener(v ->
+                showLogoutDialog());
 
         // 회원 탈퇴 → 탈퇴 안내 화면 (ui/auth/DeleteAccountActivity: 삭제되는 정보 확인 후 탈퇴)
         findViewById(R.id.card_settings_withdraw).setOnClickListener(v ->
@@ -133,10 +141,35 @@ public class SettingsActivity extends AppCompatActivity {
 
     private String versionName() {
         try {
-            PackageInfo info = getPackageManager().getPackageInfo(getPackageName(), 0);
+            PackageInfo info = getPackageManager()
+                    .getPackageInfo(getPackageName(), 0);
             return info.versionName == null ? "" : info.versionName;
         } catch (PackageManager.NameNotFoundException e) {
             return "";
         }
+    }
+
+    // 로그아웃 확인 팝업
+    private void showLogoutDialog() {
+        new AlertDialog.Builder(this)
+                .setTitle("로그아웃")
+                .setMessage("로그아웃 하시겠어요?")
+                .setNegativeButton("취소", null)
+                .setPositiveButton("로그아웃", (dialog, which) -> logout())
+                .show();
+    }
+
+    // 로그아웃 처리
+    private void logout() {
+        // 저장된 JWT 토큰 삭제
+        DessertApplication.container(this).tokenStore.clear();
+
+        // 시작 화면으로 이동
+        Intent intent = new Intent(this, StartActivity.class);
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+
+        startActivity(intent);
+        finish();
     }
 }
