@@ -218,7 +218,21 @@ public class NotificationActivity extends AppCompatActivity {
         switch (item.type) {
             case NotificationItem.STICKER_SHARE:
                 title = "스티커 선물";
-                message = "선물받은 스티커를 도감에 추가하시겠습니까?";
+
+                if (item.senderName != null
+                        && !item.senderName.trim().isEmpty()) {
+                    message = item.senderName
+                            + "님이 보낸 스티커를 도감에 추가하시겠습니까?";
+                } else {
+                    message = "선물받은 스티커를 도감에 추가하시겠습니까?";
+                }
+
+                if (item.giftMessage != null
+                        && !item.giftMessage.trim().isEmpty()) {
+                    message += "\n\n함께 보낸 메시지\n"
+                            + item.giftMessage;
+                }
+
                 break;
             case NotificationItem.STICKER_REQUEST:
                 title = "스티커 요청";

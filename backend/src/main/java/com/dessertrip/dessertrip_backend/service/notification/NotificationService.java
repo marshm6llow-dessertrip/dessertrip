@@ -13,6 +13,7 @@ import com.dessertrip.dessertrip_backend.repository.friend.StickerRequestReposit
 import com.dessertrip.dessertrip_backend.repository.friend.StickerShareRepository;
 import com.dessertrip.dessertrip_backend.repository.notification.NotificationRepository;
 import com.dessertrip.dessertrip_backend.service.collect.CurrentUserService;
+import com.dessertrip.dessertrip_backend.entity.friend.StickerShare;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -129,11 +130,53 @@ public class NotificationService {
                 body = newline < 0 ? "" : body.substring(newline + 1);
             }
         }
-        String category = NotificationType.SYSTEM.equals(type) ? "NEWS" : "ACTIVITY";
+        String category = NotificationType.SYSTEM.equals(type)
+                ? "NEWS" : "ACTIVITY";
+
         User sender = n.getSender();
-        return new NotificationResponse(n.getId(), type, category, title, body,
-                sender == null ? null : sender.getId(), sender == null ? null : sender.getName(),
-                n.getTargetId(), n.isRead(), isActionable(type, n.getTargetId()), n.getCreatedAt());
+
+        String giftMessage = null;
+        boolean actionable;
+
+// 스티커 선물 알림인 경우 메시지 및 처리 상태 조회
+        if (NotificationType.STICKER_SHARE.equals(type)) {
+
+            StickerShare gift = n.getTargetId() == null
+                    ? null
+                    : stickerShareRepository.findById(n.getTargetId())
+                    .orElse(null);
+
+            // 해당 선물의 실제 수신자인 경우에만 정보 제공
+            if (gift != null
+                    && gift.getReceiver().getId().equals(n.getUser().getId())) {
+
+                giftMessage = gift.getMessage();
+
+                actionable =
+                        gift.getStatus() == StickerShareStatus.PENDING;
+
+            } else {
+                actionable = false;
+            }
+
+        } else {
+            actionable = isActionable(type, n.getTargetId());
+        }
+
+        return new NotificationResponse(
+                n.getId(),
+                type,
+                category,
+                title,
+                body,
+                sender == null ? null : sender.getId(),
+                sender == null ? null : sender.getName(),
+                n.getTargetId(),
+                n.isRead(),
+                actionable,
+                n.getCreatedAt(),
+                giftMessage
+        );
     }
 
     /** 알림에서 바로 수락·거절할 수 있는지 (아직 대기 중인 요청인지) */
@@ -141,8 +184,6 @@ public class NotificationService {
         if (targetId == null) return false;
         return switch (type) {
             case NotificationType.FRIEND_REQUEST -> true; // 처리하면 알림이 지워지므로 남아 있으면 대기 중
-            case NotificationType.STICKER_SHARE -> stickerShareRepository.findById(targetId)
-                    .map(s -> s.getStatus() == StickerShareStatus.PENDING).orElse(false);
             case NotificationType.STICKER_REQUEST -> stickerRequestRepository.findById(targetId)
                     .map(r -> r.getStatus() == StickerRequestStatus.PENDING).orElse(false);
             default -> false;
