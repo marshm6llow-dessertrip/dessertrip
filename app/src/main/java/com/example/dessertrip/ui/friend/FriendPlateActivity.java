@@ -76,9 +76,6 @@ public class FriendPlateActivity extends AppCompatActivity {
                 findViewById(R.id.friend_plate_root)
         );
 
-        findViewById(R.id.btn_friend_plate_back)
-                .setOnClickListener(v -> finish());
-
         dessertPlate = findViewById(R.id.layout_dessert_plate);
 
         dessertPlate.setOnClickListener(v ->
@@ -505,7 +502,13 @@ public class FriendPlateActivity extends AppCompatActivity {
         bindCategoryCount(tvBakedCount, data, "구움과자");
         bindCategoryCount(tvEtcCount, data, "기타");
 
-        tvTotalCount.setText(totalCount + "개 수집");
+        // 접시 위에 실제 배치된 스티커 개수
+        int placedCount = data.plate != null
+                && data.plate.stickers != null
+                ? data.plate.stickers.size()
+                : 0;
+
+        tvTotalCount.setText(placedCount + "개");
     }
 
     // 7. 카테고리별 수집 개수 표시
