@@ -13,6 +13,11 @@ import android.widget.LinearLayout;
 import android.widget.RadioButton;
 import android.widget.TextView;
 import android.widget.Toast;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
+import android.graphics.Rect;
+import android.widget.ScrollView;
 
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
@@ -71,8 +76,81 @@ public class StickerGiftActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_sticker_gift);
 
+        // 상태바, 내비게이션 바, 키보드 영역 처리
+        ScrollView root = findViewById(R.id.sticker_gift_root);
+
+        ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
+            Insets bars = insets.getInsets(
+                    WindowInsetsCompat.Type.systemBars()
+                            | WindowInsetsCompat.Type.displayCutout()
+                            | WindowInsetsCompat.Type.ime()
+            );
+
+            v.setPadding(
+                    bars.left,
+                    bars.top,
+                    bars.right,
+                    bars.bottom
+            );
+
+            return insets;
+        });
+
+        ViewCompat.requestApplyInsets(root);
+
         etFriendSearch = findViewById(R.id.et_gift_friend_search);
         etGiftMessage = findViewById(R.id.et_gift_message);
+        // 키보드가 열린 뒤 메시지 입력창 위치로 직접 스크롤
+        root.getViewTreeObserver().addOnGlobalLayoutListener(
+                new android.view.ViewTreeObserver.OnGlobalLayoutListener() {
+
+                    private boolean wasKeyboardVisible = false;
+
+                    @Override
+                    public void onGlobalLayout() {
+                        WindowInsetsCompat insets =
+                                ViewCompat.getRootWindowInsets(root);
+
+                        if (insets == null) return;
+
+                        boolean keyboardVisible =
+                                insets.isVisible(WindowInsetsCompat.Type.ime());
+
+                        if (keyboardVisible
+                                && !wasKeyboardVisible
+                                && etGiftMessage.hasFocus()) {
+
+                            root.post(() -> {
+                                Rect rect = new Rect(
+                                        0,
+                                        0,
+                                        etGiftMessage.getWidth(),
+                                        etGiftMessage.getHeight()
+                                );
+
+                                root.offsetDescendantRectToMyCoords(
+                                        etGiftMessage, rect
+                                );
+
+                                int gap = Math.round(
+                                        12 * getResources()
+                                                .getDisplayMetrics().density
+                                );
+
+                                root.smoothScrollTo(
+                                        0,
+                                        Math.max(0,
+                                                rect.top
+                                                        - root.getPaddingTop()
+                                                        - gap)
+                                );
+                            });
+                        }
+
+                        wasKeyboardVisible = keyboardVisible;
+                    }
+                }
+        );
         tvMessageCount = findViewById(R.id.tv_gift_message_count);
         tvFriendStatus = findViewById(R.id.tv_gift_friend_status);
         btnSendGift = findViewById(R.id.btn_send_sticker_gift);
