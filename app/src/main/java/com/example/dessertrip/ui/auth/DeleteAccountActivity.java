@@ -46,9 +46,26 @@ public class DeleteAccountActivity extends AppCompatActivity {
         loadSummary();
     }
 
+    /** 지워질 활동 요약: 내 프로필 API(GET /api/v1/users/me/profile)의 닉네임·스티커·기록·친구 수 (담당: 배시온) */
     private void loadSummary() {
-        // TODO: 닉네임, 수집 스티커/기록/친구 수를 받아오는 API 연결
-        //       성공하면 onSummaryLoaded(닉네임, 스티커, 기록, 친구) 호출
+        DessertApplication.container(this).repository.getProfile(
+                new ApiCallback<com.example.dessertrip.ui.collect.data.ProfileDto>() {
+                    @Override
+                    public void onSuccess(com.example.dessertrip.ui.collect.data.ProfileDto p) {
+                        if (isFinishing() || isDestroyed() || p == null) return;
+                        String name = p.userName == null || p.userName.trim().isEmpty() ? "회원" : p.userName;
+                        onSummaryLoaded(name, p.stickerCount, p.recordCount, p.friendCount);
+                    }
+
+                    @Override
+                    public void onError(ApiError error) {
+                        // 요약을 못 불러와도 탈퇴는 할 수 있게 둔다 (숫자 자리는 '-')
+                        if (isFinishing() || isDestroyed()) return;
+                        b.tvStickerCount.setText("-");
+                        b.tvRecordCount.setText("-");
+                        b.tvFriendCount.setText("-");
+                    }
+                });
     }
 
     private void onSummaryLoaded(String nickname, int stickers, int records, int friends) {
