@@ -108,6 +108,31 @@ public class ExploreFragment extends Fragment {
     // 지도 확대 수준에 따른 마커 모양: 2 = 스티커와 이름, 0 = 작은 점
     private int markerStyle = 2;
     private Cafe selectedCafe;
+
+    // 다른 화면(마이 > 저장한 카페)에서 "이 카페를 지도에서 보기"를 요청하면, 탐색 탭이 새로 만들어질 때 한 번 처리한다 (담당: 배시온)
+    @Nullable private static PendingCafe pendingCafe;
+
+    private static final class PendingCafe {
+        @Nullable final String placeId;
+        final String name;
+        @Nullable final String address;
+        final double latitude;
+        final double longitude;
+
+        PendingCafe(@Nullable String placeId, String name, @Nullable String address, double latitude, double longitude) {
+            this.placeId = placeId;
+            this.name = name;
+            this.address = address;
+            this.latitude = latitude;
+            this.longitude = longitude;
+        }
+    }
+
+    /** 탐색 탭으로 바꾸기 직전에 호출하면, 지도가 그 카페로 이동하고 카페 상세가 열린다. */
+    public static void requestOpenCafe(@Nullable String googlePlaceId, @NonNull String name, @Nullable String address,
+                                       double latitude, double longitude) {
+        pendingCafe = new PendingCafe(googlePlaceId, name, address, latitude, longitude);
+    }
     private CafeDetailSheet cafeSheet; // 카페 카드를 누르면 올라오는 카페 상세 시트 (ui/cafe, 담당: 배시온)
     private GoogleCafeLinkRepository cafeLinks; // 구글 카페 핀에 붙일 스티커 조회 (담당: 배시온)
     private int googleRequest; // 구글 주변 검색 요청 번호 (오래된 응답 무시)
@@ -344,7 +369,22 @@ public class ExploreFragment extends Fragment {
             });
 
             drawMarkers(map, view, cafes, null);
-            startAtMyLocation(map, view, cafes);
+            // 마이 > 저장한 카페에서 들어왔으면 그 카페로, 아니면 내 위치로 (담당: 배시온)
+            PendingCafe open = pendingCafe;
+            pendingCafe = null;
+            if (open != null) {
+                LatLng pos = new LatLng(open.latitude, open.longitude);
+                map.moveCamera(CameraUpdateFactory.newLatLngZoom(pos, 17f));
+                updateAreaName(view, pos);
+                if (open.placeId != null && !open.placeId.isEmpty()) {
+                    cafeSheet.show(open.placeId, open.name, open.latitude, open.longitude, null);
+                    cafeSheet.expand();
+                } else {
+                    cafeSheet.showServerCafe(open.name, open.address, open.latitude, open.longitude);
+                }
+            } else {
+                startAtMyLocation(map, view, cafes);
+            }
             // 카페 상세 시트의 "지도 보기" → 해당 카페로 카메라 이동
             cafeSheet.setOnShowOnMap(c -> map.animateCamera(CameraUpdateFactory.newLatLngZoom(
                     new LatLng(c.getLatitude(), c.getLongitude()), 17f)));
