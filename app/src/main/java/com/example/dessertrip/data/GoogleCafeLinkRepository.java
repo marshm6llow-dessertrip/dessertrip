@@ -22,14 +22,18 @@ import retrofit2.Response;
 import retrofit2.Retrofit;
 import retrofit2.converter.gson.GsonConverterFactory;
 import retrofit2.http.Body;
+import retrofit2.http.DELETE;
 import retrofit2.http.GET;
 import retrofit2.http.POST;
+import retrofit2.http.PUT;
+import retrofit2.http.Path;
 import retrofit2.http.Query;
 
 /**
  * 구글 지도 카페 ↔ 우리 DB 카페 연결 서버 API. (담당: 배시온)
  * - ensure: 구글 카페를 우리 카페로 찾거나 만들어 cafe_id 를 받는다 (그 카페에서 기록할 때)
  * - stickers: 지도 핀(구글 장소 ID)들에 등록된 스티커를 한 번에 받는다
+ * - addBookmark / removeBookmark / savedCafes: 카페 북마크 (cafe_mark)
  */
 public final class GoogleCafeLinkRepository {
 
@@ -39,6 +43,37 @@ public final class GoogleCafeLinkRepository {
 
         @GET("api/v1/cafes/google/stickers")
         Call<StickersResponse> stickers(@Query("place_ids") String placeIds);
+
+        @PUT("api/v1/cafes/google/bookmarks")
+        Call<BookmarkResult> addBookmark(@Body LinkRequest request);
+
+        @DELETE("api/v1/cafes/google/{placeId}/bookmark")
+        Call<BookmarkResult> removeBookmark(@Path("placeId") String placeId);
+
+        @GET("api/v1/users/me/cafe-bookmarks")
+        Call<SavedCafesResponse> savedCafes();
+    }
+
+    public static final class BookmarkResult {
+        @SerializedName("cafe_id") public Integer cafeId;
+        @SerializedName("google_place_id") public String googlePlaceId;
+        @SerializedName("bookmarked") public boolean bookmarked;
+        @SerializedName("save_count") public long saveCount;
+    }
+
+    static final class SavedCafesResponse {
+        @SerializedName("cafes") List<SavedCafe> cafes;
+    }
+
+    public static final class SavedCafe {
+        @SerializedName("cafe_id") public int cafeId;
+        @SerializedName("google_place_id") public String googlePlaceId;
+        @SerializedName("cafe_name") public String cafeName;
+        @SerializedName("address") public String address;
+        @SerializedName("latitude") public Double latitude;
+        @SerializedName("longitude") public Double longitude;
+        /** yyyy-MM-dd */
+        @SerializedName("saved_at") public String savedAt;
     }
 
     static final class LinkRequest {
@@ -194,6 +229,42 @@ public final class GoogleCafeLinkRepository {
                         result.onFailed(message);
                     }
                 });
+    }
+
+    /** 카페 저장 (우리 카페가 없으면 서버가 먼저 만든다) */
+    public void addBookmark(@NonNull String googlePlaceId, @NonNull String name, @Nullable String address,
+                            double latitude, double longitude, @NonNull Result<BookmarkResult> result) {
+        LinkRequest req = new LinkRequest();
+        req.googlePlaceId = googlePlaceId;
+        req.cafeName = name;
+        req.address = address;
+        req.latitude = latitude;
+        req.longitude = longitude;
+        api.addBookmark(req).enqueue(callback(result, "카페를 저장하지 못했어요."));
+    }
+
+    public void removeBookmark(@NonNull String googlePlaceId, @NonNull Result<BookmarkResult> result) {
+        api.removeBookmark(googlePlaceId).enqueue(callback(result, "저장을 해제하지 못했어요."));
+    }
+
+    /** 내가 저장한 카페 (최근 저장 순) */
+    public void savedCafes(@NonNull Result<List<SavedCafe>> result) {
+        api.savedCafes().enqueue(new Callback<SavedCafesResponse>() {
+            @Override
+            public void onResponse(@NonNull Call<SavedCafesResponse> call, @NonNull Response<SavedCafesResponse> response) {
+                SavedCafesResponse body = response.body();
+                if (response.isSuccessful() && body != null) {
+                    result.onSuccess(body.cafes == null ? Collections.<SavedCafe>emptyList() : body.cafes);
+                } else {
+                    result.onFailed("저장한 카페를 불러오지 못했어요. (" + response.code() + ")");
+                }
+            }
+
+            @Override
+            public void onFailure(@NonNull Call<SavedCafesResponse> call, @NonNull Throwable t) {
+                result.onFailed("저장한 카페를 불러오지 못했어요.");
+            }
+        });
     }
 
     private static <T> Callback<T> callback(Result<T> result, String failMessage) {

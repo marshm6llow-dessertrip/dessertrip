@@ -62,6 +62,11 @@ public class MyFragment extends Fragment {
     private final List<MyRecordRepository.Record> myRecords = new ArrayList<>();
     private final List<MyPostRepository.Post> myPosts = new ArrayList<>();
     private boolean postsLoaded;
+    // 저장한 카페 (cafe_mark)
+    private com.example.dessertrip.data.GoogleCafeLinkRepository cafeLinks;
+    private final List<com.example.dessertrip.data.GoogleCafeLinkRepository.SavedCafe> savedCafes = new ArrayList<>();
+    private boolean savedLoaded;
+    @Nullable private String savedError;
     @Nullable private String postsError;
     private int selectedTab = TAB_POSTS;
 
@@ -72,6 +77,7 @@ public class MyFragment extends Fragment {
     @Nullable private static List<MyPostRepository.Post> cachedPosts;
     private static long cachedPostTotal;
     @Nullable private static List<MyRecordRepository.Record> cachedRecords;
+    @Nullable private static List<com.example.dessertrip.data.GoogleCafeLinkRepository.SavedCafe> cachedSaved;
 
     @Nullable
     @Override
@@ -85,6 +91,7 @@ public class MyFragment extends Fragment {
         root = view;
         records = new MyRecordRepository(requireContext());
         posts = new MyPostRepository(requireContext());
+        cafeLinks = new com.example.dessertrip.data.GoogleCafeLinkRepository(requireContext());
 
         // 상태바 아래부터 내용이 시작되도록 (Figma: 상태바 아래 12dp)
         View content = view.findViewById(R.id.my_content);
@@ -124,6 +131,7 @@ public class MyFragment extends Fragment {
         loadProfile();
         if (cachedProfile != null) loadPosts(cachedProfile.userId);
         loadRecords();
+        loadSavedCafes();
     }
 
     /** 지난번 결과로 화면을 먼저 채운다 (이 계정 것일 때만) */
@@ -134,11 +142,13 @@ public class MyFragment extends Fragment {
             cachedPosts = null;
             cachedPostTotal = 0;
             cachedRecords = null;
+            cachedSaved = null;
             return;
         }
         if (cachedProfile != null) bindProfile(cachedProfile);
         if (cachedPosts != null) showPosts(cachedPosts, cachedPostTotal);
         if (cachedRecords != null) showRecords(cachedRecords);
+        if (cachedSaved != null) showSavedCafes(cachedSaved);
     }
 
     @Nullable
@@ -280,6 +290,119 @@ public class MyFragment extends Fragment {
         if (selectedTab == TAB_RECORDS) bindTab();
     }
 
+    // ----- 저장한 카페 (담당: 배시온) -----
+
+    private void loadSavedCafes() {
+        cafeLinks.savedCafes(new com.example.dessertrip.data.GoogleCafeLinkRepository.Result<
+                List<com.example.dessertrip.data.GoogleCafeLinkRepository.SavedCafe>>() {
+            @Override
+            public void onSuccess(@NonNull List<com.example.dessertrip.data.GoogleCafeLinkRepository.SavedCafe> list) {
+                cachedSaved = new ArrayList<>(list);
+                cacheOwner = currentOwner();
+                if (root == null) return;
+                showSavedCafes(list);
+            }
+
+            @Override
+            public void onFailed(@NonNull String message) {
+                if (root == null) return;
+                if (savedLoaded) return;   // 이미 보여 준 목록이 있으면 그대로
+                savedError = message;
+                if (selectedTab == TAB_SAVED) bindTab();
+            }
+        });
+    }
+
+    private void showSavedCafes(@NonNull List<com.example.dessertrip.data.GoogleCafeLinkRepository.SavedCafe> list) {
+        savedLoaded = true;
+        savedError = null;
+        savedCafes.clear();
+        savedCafes.addAll(list);
+        setText(R.id.tab_my_saved, savedCafes.isEmpty() ? "저장한 카페"
+                : String.format(Locale.KOREA, "저장한 카페 %d", savedCafes.size()));
+        if (selectedTab == TAB_SAVED) bindTab();
+    }
+
+    /** 저장한 카페: 이름 + 주소 + 저장한 날. 누르면 탐색 지도에서 그 카페 상세, ⋮ 로 저장 해제 */
+    private void bindSavedCafes(LinearLayout list, TextView empty) {
+        if (!savedLoaded) {
+            empty.setText(savedError != null ? savedError : "저장한 카페를 불러오는 중이에요");
+            empty.setVisibility(View.VISIBLE);
+            return;
+        }
+        if (savedCafes.isEmpty()) {
+            empty.setText("아직 저장한 카페가 없어요\n지도에서 마음에 드는 카페를 저장해 보세요");
+            empty.setVisibility(View.VISIBLE);
+            return;
+        }
+        empty.setVisibility(View.GONE);
+        LayoutInflater inflater = LayoutInflater.from(requireContext());
+        for (com.example.dessertrip.data.GoogleCafeLinkRepository.SavedCafe c : savedCafes) {
+            View row = inflater.inflate(R.layout.item_profile_record, list, false);
+            ImageView photo = row.findViewById(R.id.iv_profile_item_photo);
+            photo.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+            photo.setImageResource(R.drawable.ic_bookmark_check);
+            ((TextView) row.findViewById(R.id.tv_profile_item_title)).setText(c.cafeName);
+            ((TextView) row.findViewById(R.id.tv_profile_item_sub)).setText(c.address == null ? "" : c.address);
+            TextView extra = row.findViewById(R.id.tv_profile_item_extra);
+            if (c.savedAt != null) extra.setText("저장 " + c.savedAt.replace('-', '.'));
+            else extra.setVisibility(View.GONE);
+            row.setOnClickListener(v -> openSavedCafe(c));
+            row.findViewById(R.id.btn_profile_item_manage).setOnClickListener(v -> confirmUnsave(c));
+            list.addView(row);
+        }
+    }
+
+    /** 탐색 탭으로 가서 지도를 그 카페로 옮기고 카페 상세를 연다 (위치를 모르면 구글 지도 앱으로) */
+    private void openSavedCafe(com.example.dessertrip.data.GoogleCafeLinkRepository.SavedCafe c) {
+        BottomNavigationView nav = requireActivity().findViewById(R.id.bottom_nav);
+        if (nav == null || c.latitude == null || c.longitude == null) {
+            openSavedCafeInMaps(c);
+            return;
+        }
+        com.example.dessertrip.ui.explore.ExploreFragment.requestOpenCafe(c.googlePlaceId,
+                c.cafeName == null ? "" : c.cafeName, c.address, c.latitude, c.longitude);
+        nav.setSelectedItemId(R.id.nav_explore);
+    }
+
+    /** 구글 지도 앱(없으면 브라우저)으로 그 카페 열기 */
+    private void openSavedCafeInMaps(com.example.dessertrip.data.GoogleCafeLinkRepository.SavedCafe c) {
+        android.net.Uri.Builder uri = android.net.Uri.parse("https://www.google.com/maps/search/").buildUpon()
+                .appendQueryParameter("api", "1")
+                .appendQueryParameter("query", c.cafeName == null ? "" : c.cafeName);
+        if (c.googlePlaceId != null) uri.appendQueryParameter("query_place_id", c.googlePlaceId);
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, uri.build()));
+        } catch (android.content.ActivityNotFoundException e) {
+            Toast.makeText(requireContext(), "지도를 열 수 있는 앱이 없어요.", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void confirmUnsave(com.example.dessertrip.data.GoogleCafeLinkRepository.SavedCafe c) {
+        new AlertDialog.Builder(requireContext())
+                .setMessage("‘" + c.cafeName + "’ 저장을 해제할까요?")
+                .setNegativeButton("취소", null)
+                .setPositiveButton("해제", (d, w) -> {
+                    if (c.googlePlaceId == null) return;
+                    cafeLinks.removeBookmark(c.googlePlaceId, new com.example.dessertrip.data.GoogleCafeLinkRepository.Result<
+                            com.example.dessertrip.data.GoogleCafeLinkRepository.BookmarkResult>() {
+                        @Override
+                        public void onSuccess(@NonNull com.example.dessertrip.data.GoogleCafeLinkRepository.BookmarkResult r) {
+                            com.example.dessertrip.data.CafeDessertRepository.invalidate(c.googlePlaceId);
+                            if (root == null) return;
+                            loadSavedCafes();
+                        }
+
+                        @Override
+                        public void onFailed(@NonNull String message) {
+                            if (root == null) return;
+                            Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show();
+                        }
+                    });
+                })
+                .show();
+    }
+
     private void loadPosts(long myUserId) {
         posts.load(myUserId, new MyPostRepository.Listener() {
             @Override
@@ -337,9 +460,7 @@ public class MyFragment extends Fragment {
             return;
         }
         if (selectedTab == TAB_SAVED) {
-            // TODO: 카페 북마크 API(cafe_mark + google_place_id)가 생기면 저장한 카페 목록 연결
-            empty.setText("아직 저장한 카페가 없어요\n지도에서 마음에 드는 카페를 저장해 보세요");
-            empty.setVisibility(View.VISIBLE);
+            bindSavedCafes(list, empty);
             return;
         }
         if (myRecords.isEmpty()) {
