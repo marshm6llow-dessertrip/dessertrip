@@ -16,7 +16,11 @@ public class CafeDessertsDto {
     @SerializedName("cafe_average_rating") public Double cafeAverageRating;
     /** 별점을 남긴 기록 수. 0이면 구글 별점을 대신 보여준다 */
     @SerializedName("cafe_rating_count") public int cafeRatingCount;
+    /** 이 카페에서 기록된 디저트 전체 수 */
+    @SerializedName("record_count") public int recordCount;
     public List<Item> desserts = new ArrayList<>();
+    /** 이 카페로 공유된 커뮤니티 게시글 (최신순, 최대 20개) → 기록 탭 */
+    public List<Record> records = new ArrayList<>();
 
     public static class Item {
         @SerializedName("dessert_name") public String dessertName = "";
@@ -26,5 +30,16 @@ public class CafeDessertsDto {
         @SerializedName("record_count") public int recordCount;
         /** 별점 평균. 별점을 남긴 기록이 없으면 null */
         @SerializedName("average_rating") public Double averageRating;
+    }
+
+    public static class Record {
+        @SerializedName("post_id") public int postId;
+        @SerializedName("user_name") public String userName;
+        /** yyyy-MM-dd, 없으면 null */
+        @SerializedName("visit_date") public String visitDate;
+        public String title;
+        public String text;
+        public Double rating;
+        @SerializedName("sticker_url") public String stickerUrl;
     }
 }
