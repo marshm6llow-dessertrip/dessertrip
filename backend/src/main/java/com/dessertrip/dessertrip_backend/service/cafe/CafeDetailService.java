@@ -41,10 +41,12 @@ public class CafeDetailService {
     private final StickerRepository stickerRepository;
     private final UserRepository userRepository;
     private final FileUrlResolver urls;
+    private final CafeBookmarkService bookmarks;
 
     public CafeDetailService(CafeRepository cafeRepository, MapStickerRepository dessertRepository,
                              CafePostRepository postRepository, StickerRepository stickerRepository,
-                             UserRepository userRepository, FileUrlResolver urls) {
+                             UserRepository userRepository, FileUrlResolver urls, CafeBookmarkService bookmarks) {
+        this.bookmarks = bookmarks;
         this.cafeRepository = cafeRepository;
         this.dessertRepository = dessertRepository;
         this.postRepository = postRepository;
@@ -120,7 +122,8 @@ public class CafeDetailService {
 
         return new CafeDetailResponse(cafe.getId(),
                 ratingCount == 0 ? null : round1(ratingSum / ratingCount), ratingCount,
-                desserts.size(), items, records);
+                desserts.size(), bookmarks.isMine(cafe.getId()), bookmarks.saveCount(cafe.getId()),
+                items, records);
     }
 
     private static double round1(double v) {
