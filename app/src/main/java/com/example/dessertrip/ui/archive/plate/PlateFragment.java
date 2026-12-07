@@ -16,6 +16,9 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.ContextCompat;
 import androidx.core.content.res.ResourcesCompat;
 import androidx.fragment.app.Fragment;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 
 import com.bumptech.glide.Glide;
 
@@ -54,6 +57,27 @@ public class PlateFragment extends Fragment {
     }
 
     @Override public void onViewCreated(@NonNull View view, @Nullable Bundle state) {
+        // 상태바와 화면 콘텐츠가 겹치지 않도록 여백 적용
+        int baseTop = view.getPaddingTop();
+
+        ViewCompat.setOnApplyWindowInsetsListener(view, (v, insets) -> {
+            Insets bars = insets.getInsets(
+                    WindowInsetsCompat.Type.statusBars()
+                            | WindowInsetsCompat.Type.displayCutout()
+            );
+
+            v.setPadding(
+                    v.getPaddingLeft(),
+                    baseTop + bars.top,
+                    v.getPaddingRight(),
+                    v.getPaddingBottom()
+            );
+
+            return insets;
+        });
+
+        ViewCompat.requestApplyInsets(view);
+
         vm = ViewModels.of(this, PlateViewModel.class);
         dessertPlate = b.layoutDessertPlate;
 
@@ -69,7 +93,11 @@ public class PlateFragment extends Fragment {
         vm.loading.observe(getViewLifecycleOwner(), l -> updateState());
         vm.error.observe(getViewLifecycleOwner(), e -> updateState());
         vm.plate.observe(getViewLifecycleOwner(), this::bindPlateData);
-        vm.placed.observe(getViewLifecycleOwner(), list -> { renderChips(); dessertPlate.post(this::renderDessertStickers); });
+        vm.placed.observe(getViewLifecycleOwner(), list -> {
+            b.tvTotalCount.setText((list == null ? 0 : list.size()) + "개");
+            renderChips();
+            dessertPlate.post(this::renderDessertStickers);
+        });
         vm.category.observe(getViewLifecycleOwner(), c -> { renderChips(); dessertPlate.post(this::renderDessertStickers); });
         ViewModels.showMessages(this, vm.message);
     }
@@ -111,9 +139,6 @@ public class PlateFragment extends Fragment {
         b.tvTopCategory1.setText(top[0]);
         b.tvTopCategory2.setText(top[1]);
         b.tvTopCategory3.setText(top[2]);
-
-        // 전체 수집 개수
-        b.tvTotalCount.setText(collected + "개 수집");
     }
 
     /** (우리 코드) 칩: 접시 위에 놓인 스티커를 카테고리별로 센다. 누르면 그 종류만 접시에 보인다. */

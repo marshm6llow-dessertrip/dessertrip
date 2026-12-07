@@ -15,6 +15,9 @@ import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
@@ -50,6 +53,8 @@ import com.bumptech.glide.request.target.CustomTarget;
 import com.bumptech.glide.request.transition.Transition;
 import com.example.dessertrip.BuildConfig;
 import com.example.dessertrip.ui.collect.data.CollectionDto;
+import com.example.dessertrip.ui.trending.data.TrendingDessertDto;
+import retrofit2.Call;
 
 public class ExploreFragment extends Fragment {
 
@@ -66,8 +71,11 @@ public class ExploreFragment extends Fragment {
     // 앱을 켤 때마다 바뀌는 값: 마커 스티커 랜덤 선택에 사용
     private static final long SESSION_SEED = new java.util.Random().nextLong();
 
-    // 커뮤니티의 "지금 뜨는 디저트" 1~3위와 같은 값을 쓸 자리
-    private static final String[] TRENDING = {"딸기 케이크", "소금빵", "까눌레"};
+    private java.util.List<TrendingDessertDto.Item> trendingItems =
+            java.util.Collections.emptyList();
+
+    private Call<TrendingDessertDto> trendingCall;
+    private int trendingLoadVersion = 0;
 
     // {사용자가 치는 별칭, 실제로 찾을 정식 지명}
     private static final String[][] ALIASES = {
@@ -144,7 +152,27 @@ public class ExploreFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
+// 상태바 아래부터 탐색 콘텐츠가 시작되도록 처리
+        View content = view.findViewById(R.id.explore_content);
+        int baseTop = content.getPaddingTop();
 
+        ViewCompat.setOnApplyWindowInsetsListener(content, (v, insets) -> {
+            Insets bars = insets.getInsets(
+                    WindowInsetsCompat.Type.statusBars()
+                            | WindowInsetsCompat.Type.displayCutout()
+            );
+
+            v.setPadding(
+                    v.getPaddingLeft(),
+                    baseTop + bars.top,
+                    v.getPaddingRight(),
+                    v.getPaddingBottom()
+            );
+
+            return insets;
+        });
+
+        ViewCompat.requestApplyInsets(content);
         // 알림 종 → 알림 화면 / 카페 카드 → 카페 상세 시트 (담당: 배시온)
         view.findViewById(R.id.btn_explore_notification).setOnClickListener(v ->
                 startActivity(new android.content.Intent(requireContext(), NotificationActivity.class)));
@@ -1045,6 +1073,16 @@ public class ExploreFragment extends Fragment {
     // ===== 구글 주변 카페 핀 + 스티커 (담당: 배시온) =====
     // 지도 핀은 구글 주변 카페. 누군가 그 카페에서 기록해 스티커가 있으면 장소 ID 로 찾아 말풍선 위에 띄운다.
 
+    @Override
+    public void onResume() {
+        super.onResume();
+
+        View screen = getView();
+
+        if (screen != null) {
+            loadTrendingDesserts(screen);
+        }
+    }
     private void loadGoogleCafes(View screen, GoogleMap map, LatLng center) {
         final int request = ++googleRequest;
         GoogleCafeSearch.searchNearby(requireContext(), center, visibleRadius(map),
@@ -1247,6 +1285,54 @@ public class ExploreFragment extends Fragment {
         }
     }
 
+    private void loadTrendingDesserts(View screen) {
+        final int version = ++trendingLoadVersion;
+
+        if (trendingCall != null) {
+            trendingCall.cancel();
+        }
+
+        trendingItems = java.util.Collections.emptyList();
+
+        if (selectedCafe != null) {
+            showCafe(screen, selectedCafe);
+        }
+
+        trendingCall = DessertApplication.container(requireContext())
+                .trendingDessertRepository.getTrendingDesserts(
+                        new ApiCallback<TrendingDessertDto>() {
+
+                            @Override
+                            public void onSuccess(TrendingDessertDto data) {
+                                if (!isAdded()
+                                        || getView() != screen
+                                        || version != trendingLoadVersion) return;
+
+                                trendingItems =
+                                        data != null && data.items != null
+                                                ? data.items
+                                                : java.util.Collections.emptyList();
+
+                                if (selectedCafe != null) {
+                                    showCafe(screen, selectedCafe);
+                                }
+                            }
+
+                            @Override
+                            public void onError(ApiError error) {
+                                if (!isAdded()
+                                        || getView() != screen
+                                        || version != trendingLoadVersion) return;
+
+                                trendingItems = java.util.Collections.emptyList();
+
+                                if (selectedCafe != null) {
+                                    showCafe(screen, selectedCafe);
+                                }
+                            }
+                        });
+    }
+
     private void showCafe(View screen, @Nullable Cafe cafe) {
         View card = screen.findViewById(R.id.explore_cafe_card);
 
@@ -1280,24 +1366,54 @@ public class ExploreFragment extends Fragment {
         }
         photoFrame.setVisibility(View.VISIBLE);
 
-        // 뜨는 디저트에 해당하는 카페일 때만 트렌드 바 표시
-        int rank = trendRank(cafe);
-        if (rank == 0) {
+        // 인기 디저트 카테고리에 해당하는 카페만 배너 표시
+        TrendingDessertDto.Item trending = findTrendingItem(cafe);
+
+        if (trending == null) {
             trend.setVisibility(View.GONE);
         } else {
-            trend.setText("지금 뜨는 디저트 TOP " + rank + " · " + TRENDING[rank - 1]);
-            trend.setBackground(rounded(PINK, 12, Color.TRANSPARENT, 0));
+            trend.setText(
+                    "지금 뜨는 디저트 TOP "
+                            + trending.rank
+                            + " · "
+                            + trending.categoryName
+            );
+
+            trend.setBackground(
+                    rounded(PINK, 12, Color.TRANSPARENT, 0)
+            );
+
             trend.setVisibility(View.VISIBLE);
         }
     }
 
-    private int trendRank(Cafe cafe) {
-        for (int i = 0; i < TRENDING.length; i++) {
-            if (cafe.menu.contains(TRENDING[i])) return i + 1;
-        }
-        return 0;
-    }
+    @Nullable
+    private TrendingDessertDto.Item findTrendingItem(Cafe cafe) {
 
+        TrendingDessertDto.Item best = null;
+
+        for (TrendingDessertDto.Item item : trendingItems) {
+
+            if (item == null || item.categoryName == null) continue;
+
+            boolean matched = item.categoryName.equals(cafe.category);
+
+            if (!matched) {
+                for (Sticker sticker : cafe.stickers) {
+                    if (item.categoryName.equals(sticker.category)) {
+                        matched = true;
+                        break;
+                    }
+                }
+            }
+
+            if (matched && (best == null || item.rank < best.rank)) {
+                best = item;
+            }
+        }
+
+        return best;
+    }
     private int styleFor(float zoom) {
         return zoom >= 14f ? 2 : 0;
     }
@@ -1428,15 +1544,27 @@ public class ExploreFragment extends Fragment {
 
     @Override
     public void onDestroyView() {
+
+        // 인기 디저트 API 요청 정리
+        trendingLoadVersion++;
+
+        if (trendingCall != null) {
+            trendingCall.cancel();
+            trendingCall = null;
+        }
+
+        trendingItems = java.util.Collections.emptyList();
+
+        // 기존 지도 관련 정리
         closeFilter();
         currentMap = null;
         currentCafes = null;
         selectedMarker = null;
         selectedCafe = null;
         markers.clear();
+
         super.onDestroyView();
     }
-
     // 사용자가 테이스팅 노트로 저장한 스티커 (디저트 종류 + 이미지)
     private static class Sticker {
         final String category;

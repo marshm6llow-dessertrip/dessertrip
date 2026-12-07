@@ -206,14 +206,13 @@
                     android:layout_height="1dp"
                     android:layout_weight="1" />
 
-                <TextView
+                <ImageView
                     android:id="@+id/tv_bookmark"
-                    android:layout_width="36dp"
-                    android:layout_height="36dp"
-                    android:gravity="center"
-                    android:text="☆"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="22sp" />
+                    android:layout_width="28dp"
+                    android:layout_height="28dp"
+                    android:src="@drawable/ic_bookmark"
+                    android:contentDescription="북마크"
+                    android:gravity="center"/>
 
             </LinearLayout>
 
@@ -275,12 +274,15 @@
 
         <TextView
             android:id="@+id/tv_comment_submit"
-            android:layout_width="40dp"
-            android:layout_height="match_parent"
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:layout_marginStart="8dp"
+            android:paddingHorizontal="12dp"
             android:gravity="center"
-            android:text="↑"
+            android:text="등록"
             android:textColor="@color/primary"
-            android:textSize="22sp" />
+            android:textSize="13sp"
+            android:textStyle="bold" />
 
     </LinearLayout>
 

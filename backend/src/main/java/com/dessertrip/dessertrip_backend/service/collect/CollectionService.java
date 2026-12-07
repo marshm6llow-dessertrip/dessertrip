@@ -114,10 +114,14 @@ public class CollectionService {
         int level = PlatePolicy.levelFor(collected);
         int next = PlatePolicy.nextLevelRequired(level);
 
+        // 카테고리 수만큼 count 쿼리를 날리던 것을 group by 한 번으로
+        Map<Integer, Integer> byCategory = new HashMap<>();
+        for (Object[] row : dessertRepository.countByCategoryForUser(me.getId())) {
+            byCategory.put(((Number) row[0]).intValue(), ((Number) row[1]).intValue());
+        }
         List<CollectionStatsResponse.CategoryCount> counts = new ArrayList<>();
         for (DessertCategory c : categoryRepository.findByActiveTrueOrderByDisplayOrderAscIdAsc()) {
-            counts.add(new CollectionStatsResponse.CategoryCount(c.getId(), c.getName(),
-                    (int) dessertRepository.countByUserIdAndCategoryIdAndStickerPresentFalse(me.getId(), c.getId())));
+            counts.add(new CollectionStatsResponse.CategoryCount(c.getId(), c.getName(), byCategory.getOrDefault(c.getId(), 0)));
         }
         return new CollectionStatsResponse(level, levels.titleNameFor(level), collected, next,
                 Math.max(0, next - collected), PlatePolicy.progressPercent(level, collected), counts);

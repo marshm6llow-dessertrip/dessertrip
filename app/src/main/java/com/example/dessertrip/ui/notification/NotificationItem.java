@@ -35,6 +35,7 @@ public class NotificationItem {
     @SerializedName("sender_id") @Nullable public Integer senderId;
     @SerializedName("sender_name") @Nullable public String senderName;
     @SerializedName("target_id") @Nullable public Integer targetId;
+    @SerializedName("gift_message") @Nullable public String giftMessage;
     @SerializedName("is_read") public boolean read;
     /** 아직 수락·거절할 수 있는 요청이면 true */
     public boolean actionable;

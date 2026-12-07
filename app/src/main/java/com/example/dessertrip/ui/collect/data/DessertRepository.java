@@ -94,27 +94,49 @@ public class DessertRepository {
     }
     /** 도감 화면 위쪽 카드: 프로필(이름·친구 코드) + 도감 통계(레벨·진행도·카테고리별 개수) */
     public void getPlate(final ApiCallback<PlateDto> cb) {
+        // 프로필과 통계는 서로 의존하지 않으므로 동시에 요청하고, 둘 다 오면 합친다 (콜백은 모두 메인 스레드)
+        final ProfileDto[] profile = new ProfileDto[1];
+        final StatsDto[] stats = new StatsDto[1];
+        final int[] left = {2};
+        final boolean[] failed = {false};
+
         parser.enqueue(api.getProfile(), new ApiCallback<ProfileDto>() {
-            @Override public void onSuccess(final ProfileDto profile) {
-                parser.enqueue(api.getCollectionStats(), new ApiCallback<StatsDto>() {
-                    @Override public void onSuccess(StatsDto stats) {
-                        PlateDto p = new PlateDto();
-                        if (profile != null) { p.nickname = profile.userName; p.friendCode = profile.userFriendCode; p.bio = profile.userDescription; }
-                        if (stats != null) {
-                            p.level = stats.userLevel;
-                            p.levelTitle = stats.userTitle;
-                            p.collectedCount = stats.totalStickerCount;
-                            p.goalCount = Math.max(1, Math.max(stats.nextLevelRequiredCount, stats.totalStickerCount));
-                            p.categoryCounts = new LinkedHashMap<>();
-                            for (StatsDto.CategoryCount c : stats.categoryCounts) p.categoryCounts.put(c.categoryName, c.count);
-                        }
-                        cb.onSuccess(p);
-                    }
-                    @Override public void onError(ApiError error) { cb.onError(error); }
-                });
+            @Override public void onSuccess(ProfileDto v) {
+                profile[0] = v;
+                if (--left[0] == 0 && !failed[0]) cb.onSuccess(toPlate(profile[0], stats[0]));
             }
-            @Override public void onError(ApiError error) { cb.onError(error); }
+            @Override public void onError(ApiError error) {
+                if (failed[0]) return;       // 에러는 한 번만 전달
+                failed[0] = true;
+                cb.onError(error);
+            }
         });
+        parser.enqueue(api.getCollectionStats(), new ApiCallback<StatsDto>() {
+            @Override public void onSuccess(StatsDto v) {
+                stats[0] = v;
+                if (--left[0] == 0 && !failed[0]) cb.onSuccess(toPlate(profile[0], stats[0]));
+            }
+            @Override public void onError(ApiError error) {
+                if (failed[0]) return;
+                failed[0] = true;
+                cb.onError(error);
+            }
+        });
+    }
+
+    private static PlateDto toPlate(ProfileDto profile, StatsDto stats) {
+        PlateDto p = new PlateDto();
+        if (profile != null) { p.nickname = profile.userName; p.friendCode = profile.userFriendCode; p.bio = profile.userDescription; }
+        if (stats != null) {
+            p.level = stats.userLevel;
+            p.levelTitle = stats.userTitle;
+            p.collectedCount = stats.totalStickerCount;
+            p.goalCount = Math.max(1, Math.max(stats.nextLevelRequiredCount, stats.totalStickerCount));
+            p.categoryCounts = new LinkedHashMap<>();
+            if (stats.categoryCounts != null)
+                for (StatsDto.CategoryCount c : stats.categoryCounts) p.categoryCounts.put(c.categoryName, c.count);
+        }
+        return p;
     }
 
     public void getArchive(ApiCallback<List<ArchiveItemDto>> cb) {

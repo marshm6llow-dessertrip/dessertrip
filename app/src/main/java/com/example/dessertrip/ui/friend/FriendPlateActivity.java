@@ -14,7 +14,9 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 import androidx.core.content.res.ResourcesCompat;
-
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import com.bumptech.glide.Glide;
 import com.example.dessertrip.R;
 import com.example.dessertrip.ui.collect.DessertApplication;
@@ -51,9 +53,28 @@ public class FriendPlateActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_friend_plate);
+        ViewCompat.setOnApplyWindowInsetsListener(
+                findViewById(R.id.friend_plate_root),
+                (v, insets) -> {
+                    Insets bars = insets.getInsets(
+                            WindowInsetsCompat.Type.systemBars()
+                                    | WindowInsetsCompat.Type.displayCutout()
+                    );
 
-        findViewById(R.id.btn_friend_plate_back)
-                .setOnClickListener(v -> finish());
+                    v.setPadding(
+                            bars.left,
+                            bars.top,
+                            bars.right,
+                            bars.bottom
+                    );
+
+                    return insets;
+                }
+        );
+
+        ViewCompat.requestApplyInsets(
+                findViewById(R.id.friend_plate_root)
+        );
 
         dessertPlate = findViewById(R.id.layout_dessert_plate);
 
@@ -481,7 +502,13 @@ public class FriendPlateActivity extends AppCompatActivity {
         bindCategoryCount(tvBakedCount, data, "구움과자");
         bindCategoryCount(tvEtcCount, data, "기타");
 
-        tvTotalCount.setText(totalCount + "개 수집");
+        // 접시 위에 실제 배치된 스티커 개수
+        int placedCount = data.plate != null
+                && data.plate.stickers != null
+                ? data.plate.stickers.size()
+                : 0;
+
+        tvTotalCount.setText(placedCount + "개");
     }
 
     // 7. 카테고리별 수집 개수 표시

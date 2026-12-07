@@ -98,7 +98,8 @@
 
         <activity
             android:name="com.example.dessertrip.ui.friend.StickerGiftActivity"
-            android:exported="false" />
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize"/>
         <activity
             android:name="com.example.dessertrip.ui.friend.FriendPlateActivity"
             android:exported="false" />
