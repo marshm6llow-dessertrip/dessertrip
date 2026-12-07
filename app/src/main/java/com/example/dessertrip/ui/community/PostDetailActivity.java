@@ -191,8 +191,31 @@ public class PostDetailActivity extends AppCompatActivity {
                 categoryId = post.getPost_category_id();
                 setTextIfExists(R.id.tv_post_title, post.getPost_title());
                 setTextIfExists(R.id.tv_post_content, post.getPost_content());
-                setTextIfExists(R.id.tv_dessert_name, post.getPost_title());
+
+                // 디저트 이름이 있으면 디저트 이름을 보여주고, 없으면 게시글 제목 표시
+                String displayDessertName = (post.getDessert_name() != null && !post.getDessert_name().isBlank())
+                        ? post.getDessert_name()
+                        : post.getPost_title();
+                setTextIfExists(R.id.tv_dessert_name, displayDessertName);
                 setTextIfExists(R.id.tv_tasting_review, post.getPost_content());
+
+                // 카페 이름(있을 때만) · 카테고리 표시
+                TextView tvTastingMeta = findViewById(R.id.tv_tasting_meta);
+                if (tvTastingMeta != null) {
+                    List<String> metaParts = new ArrayList<>();
+                    if (post.getCafe_name() != null && !post.getCafe_name().isBlank()) {
+                        metaParts.add(post.getCafe_name());
+                    }
+                    if (post.getDessert_category_name() != null && !post.getDessert_category_name().isBlank()) {
+                        metaParts.add(post.getDessert_category_name());
+                    }
+                    if (!metaParts.isEmpty()) {
+                        tvTastingMeta.setText(String.join(" · ", metaParts));
+                        tvTastingMeta.setVisibility(View.VISIBLE);
+                    } else {
+                        tvTastingMeta.setVisibility(View.GONE);
+                    }
+                }
 
                 setTextIfExists(R.id.tv_author_nickname, post.getAuthor_name());
                 setTextIfExists(R.id.tv_post_date, post.getCreated_at());

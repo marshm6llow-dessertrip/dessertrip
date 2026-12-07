@@ -93,6 +93,9 @@ public class PostRepository {
                 if (d.author != null) {
                     post.setAuthor_id(d.author.userId);
                 }
+                post.setCafe_name(d.cafeName);
+                post.setDessert_name(d.dessertName);
+                post.setDessert_category_name(d.dessertCategoryName);
                 callback.onSuccess(post);
             }
 

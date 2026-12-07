@@ -9,6 +9,9 @@ public class Post {
     private String post_title;
     private String post_content;
     private final String author_name;
+    private String cafe_name;
+    private String dessert_name;
+    private String dessert_category_name;
     private int like_count;
     private int comment_count;
     private final String created_at;
@@ -55,6 +58,14 @@ public class Post {
     public boolean isIs_bookmarked() { return is_bookmarked; }
     public Double getRating() { return rating; }
     public List<String> getImages() { return images; }
+    public String getCafe_name() { return cafe_name; }
+    public void setCafe_name(String cafe_name) { this.cafe_name = cafe_name; }
+
+    public String getDessert_name() { return dessert_name; }
+    public void setDessert_name(String dessert_name) { this.dessert_name = dessert_name; }
+
+    public String getDessert_category_name() { return dessert_category_name; }
+    public void setDessert_category_name(String dessert_category_name) { this.dessert_category_name = dessert_category_name; }
 
     public void setPost_title(String t) { this.post_title = t; }
     public void setPost_content(String c) { this.post_content = c; }

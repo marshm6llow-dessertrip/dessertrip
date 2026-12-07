@@ -157,6 +157,20 @@
                 android:visibility="gone"
                 android:contentDescription="게시글 사진" />
 
+            <!-- 카페 · 카테고리 -->
+            <TextView
+                android:id="@+id/tv_tasting_meta"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="20dp"
+                android:layout_marginEnd="20dp"
+                android:layout_marginTop="12dp"
+                android:textColor="@color/text_secondary"
+                android:textSize="13sp"
+                android:visibility="gone"
+                tools:text="카페 레이어드 · 케이크"
+                tools:visibility="visible" />
+
             <!-- 좋아요 및 댓글 수 -->
             <LinearLayout
                 android:layout_width="match_parent"

@@ -93,6 +93,16 @@ public interface CommunityApi {
         @SerializedName("post_id") public int postId;
         @SerializedName("post_title") public String postTitle;
         @SerializedName("post_text") public String postText;
+
+        @SerializedName("cafe_name")
+        public String cafeName;
+
+        @SerializedName("dessert_name")
+        public String dessertName;
+
+        @SerializedName("dessert_category_name")
+        public String dessertCategoryName;
+
         public CategoryDto category;
         public AuthorDto author;
         public Double rating;

@@ -31,6 +31,15 @@ public class PostDetailResponse {
     @JsonProperty("visit_date")
     private LocalDate visitDate;
 
+    @JsonProperty("cafe_name")
+    private String cafeName;
+
+    @JsonProperty("dessert_name")
+    private String dessertName;
+
+    @JsonProperty("dessert_category_name")
+    private String dessertCategoryName;
+
     private Double rating;
 
     @JsonProperty("sticker_id")
@@ -86,6 +95,16 @@ public class PostDetailResponse {
     public Integer getDessertId() { return dessertId; }
     public Integer getCafeMenuId() { return cafeMenuId; }
     public LocalDate getVisitDate() { return visitDate; }
+
+    public String getCafeName() { return cafeName; }
+    public String getDessertName() { return dessertName; }
+    public String getDessertCategoryName() { return dessertCategoryName; }
+
+    public void setTastingNoteInfo(String cafeName, String dessertName, String dessertCategoryName) {
+        this.cafeName = cafeName;
+        this.dessertName = dessertName;
+        this.dessertCategoryName = dessertCategoryName;
+    }
     public Double getRating() { return rating; }
     public Integer getStickerId() { return stickerId; }
     public List<String> getImages() { return images; }
