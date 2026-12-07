@@ -34,6 +34,7 @@ import com.example.dessertrip.R;
 import com.example.dessertrip.data.CafeDessertRepository;
 import com.example.dessertrip.data.CafeDessertsDto;
 import com.example.dessertrip.data.DummyCafeData;
+import com.example.dessertrip.data.GoogleCafeLinkRepository;
 import com.example.dessertrip.data.GoogleCafeSearch;
 import com.example.dessertrip.data.GooglePlaceLoader;
 import com.example.dessertrip.data.model.Cafe;
@@ -108,8 +109,12 @@ public class CafeDetailSheet {
     private final java.util.List<String> photoAuthors = new java.util.ArrayList<>();
     private final PagerSnapHelper photoSnapHelper = new PagerSnapHelper();
 
-    // TODO: 서버 북마크 API(POST/DELETE /api/cafes/{placeId}/bookmarks) 연동 전까지 앱 실행 중에만 기억
-    private final Set<String> bookmarkedIds = new HashSet<>();
+    // 저장(북마크)한 카페의 장소 ID. 서버 응답(카페 상세의 bookmarked)과 저장/해제 결과로 맞춘다.
+    // 예시(dummy-) 카페는 서버에 없으므로 앱 실행 중에만 기억한다.
+    private static final Set<String> bookmarkedIds = new HashSet<>();
+    private boolean bookmarkBusy;
+    private long saveCount;
+    private int serverRecordCount = -1;   // 서버 기록 수 (아직 모르면 -1)
 
     @Nullable private Cafe cafe;
     @Nullable private GooglePlaceLoader.GooglePlace googlePlace; // 지금 카페의 구글 정보 (없으면 null)
@@ -288,6 +293,8 @@ public class CafeDetailSheet {
         this.cafe = cafe;
         this.googlePlace = null;
         this.recordedMenus = null;
+        this.saveCount = 0;
+        this.serverRecordCount = -1;
         this.topRecordedLine = null;
         // 더미 카페는 더미 값을 "우리 기록"으로 본다. 구글 카페는 서버 응답을 기다린다
         boolean dummy = !GooglePlaceLoader.isGooglePlaceId(cafe.getPlaceId());
@@ -709,6 +716,10 @@ public class CafeDetailSheet {
                 recordRatingAvg = result.cafeAverageRating;
                 recordRatingCount = result.cafeRatingCount;
                 bindRatings();
+                if (result.bookmarked) bookmarkedIds.add(placeId);
+                else bookmarkedIds.remove(placeId);
+                saveCount = result.saveCount;
+                updateBookmarkIcons();
                 bindServerCounts(result.recordCount);
                 bindServerRecords(result.records);
                 if (!result.desserts.isEmpty() && result.desserts.get(0).dessertName != null
@@ -815,9 +826,10 @@ public class CafeDetailSheet {
         }
     }
 
-    /** 구글 카페: 기록 수를 서버 값으로 (저장 수는 북마크 API 연동 전이라 표시하지 않음) */
+    /** 구글 카페: 기록 수·저장 수를 서버 값으로 */
     private void bindServerCounts(int recordCount) {
-        setText(R.id.tv_cafe_counts, String.format(Locale.KOREA, "기록 %,d개", recordCount));
+        serverRecordCount = recordCount;
+        setText(R.id.tv_cafe_counts, String.format(Locale.KOREA, "기록 %,d개 · 저장 %,d", recordCount, saveCount));
         tabs[2].setText(String.format(Locale.KOREA, "기록 %,d", recordCount));
     }
 
@@ -1023,13 +1035,47 @@ public class CafeDetailSheet {
     }
 
     private void toggleBookmark() {
-        if (cafe == null) return;
-        String id = cafe.getPlaceId();
-        boolean saved = !bookmarkedIds.remove(id);
-        if (saved) bookmarkedIds.add(id);
+        if (cafe == null || bookmarkBusy) return;
+        final Cafe target = cafe;
+        final String id = target.getPlaceId();
+        final boolean save = !bookmarkedIds.contains(id);
+        if (!GooglePlaceLoader.isGooglePlaceId(id)) {
+            // 예시 카페: 서버에 없는 카페라 앱 실행 중에만 기억
+            if (save) bookmarkedIds.add(id); else bookmarkedIds.remove(id);
+            updateBookmarkIcons();
+            Toast.makeText(context, save ? "북마크에 저장했어요" : "북마크를 해제했어요", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        // 먼저 아이콘을 바꾸고, 실패하면 되돌린다
+        if (save) bookmarkedIds.add(id); else bookmarkedIds.remove(id);
         updateBookmarkIcons();
-        Toast.makeText(context, saved ? "북마크에 저장했어요" : "북마크를 해제했어요",
-                Toast.LENGTH_SHORT).show();
+        bookmarkBusy = true;
+        GoogleCafeLinkRepository.Result<GoogleCafeLinkRepository.BookmarkResult> done =
+                new GoogleCafeLinkRepository.Result<GoogleCafeLinkRepository.BookmarkResult>() {
+                    @Override public void onSuccess(@NonNull GoogleCafeLinkRepository.BookmarkResult r) {
+                        bookmarkBusy = false;
+                        CafeDessertRepository.invalidate(id);   // 다음에 열 때 저장 상태·수를 새로
+                        if (cafe != target) return;
+                        saveCount = r.saveCount;
+                        if (serverRecordCount >= 0) bindServerCounts(serverRecordCount);
+                        Toast.makeText(context, save ? "저장한 카페에 추가했어요" : "저장을 해제했어요",
+                                Toast.LENGTH_SHORT).show();
+                    }
+
+                    @Override public void onFailed(@NonNull String message) {
+                        bookmarkBusy = false;
+                        if (save) bookmarkedIds.remove(id); else bookmarkedIds.add(id);
+                        if (cafe == target) updateBookmarkIcons();
+                        Toast.makeText(context, message, Toast.LENGTH_SHORT).show();
+                    }
+                };
+        GoogleCafeLinkRepository links = new GoogleCafeLinkRepository(context);
+        if (save) {
+            links.addBookmark(id, target.getName(), target.getAddress(),
+                    target.getLatitude(), target.getLongitude(), done);
+        } else {
+            links.removeBookmark(id, done);
+        }
     }
 
     /** Figma: 저장된 카페 = bookmark-check 아이콘 */

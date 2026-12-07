@@ -15,11 +15,15 @@ public record CafeDetailResponse(
         @JsonProperty("cafe_average_rating") Double cafeAverageRating,
         @JsonProperty("cafe_rating_count") int cafeRatingCount,
         @JsonProperty("record_count") int recordCount,
+        /** 내가 저장(북마크)한 카페인지 */
+        boolean bookmarked,
+        /** 이 카페를 저장한 사람 수 */
+        @JsonProperty("save_count") long saveCount,
         List<DessertItem> desserts,
         List<RecordItem> records) {
 
     public static CafeDetailResponse empty() {
-        return new CafeDetailResponse(null, null, 0, 0, List.of(), List.of());
+        return new CafeDetailResponse(null, null, 0, 0, false, 0, List.of(), List.of());
     }
 
     public record DessertItem(
