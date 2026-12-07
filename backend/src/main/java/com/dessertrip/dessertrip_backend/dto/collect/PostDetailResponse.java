@@ -121,6 +121,9 @@ public class PostDetailResponse {
         this.dessertName = dessertName;
         this.dessertCategoryName = dessertCategoryName;
     }
+    public void setVisitDate(LocalDate visitDate) {
+        this.visitDate = visitDate;
+    }
     public Double getRating() { return rating; }
     public Integer getStickerId() { return stickerId; }
     public List<String> getImages() { return images; }

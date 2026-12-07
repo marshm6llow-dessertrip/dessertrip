@@ -249,13 +249,11 @@ public class PostDetailActivity extends AppCompatActivity {
                 setTextIfExists(R.id.tv_post_title, post.getPost_title());
                 setTextIfExists(R.id.tv_post_content, post.getPost_content());
 
-                // 디저트 이름이 있으면 디저트 이름을 보여주고, 없으면 게시글 제목 표시
-                String displayDessertName = (post.getDessert_name() != null && !post.getDessert_name().isBlank())
-                        ? post.getDessert_name()
-                        : post.getPost_title();
-                setTextIfExists(R.id.tv_dessert_name, displayDessertName);
-                setTextIfExists(R.id.tv_tasting_review, post.getPost_content());
-
+                // 게시글 제목 표시
+                String displayTitle = (post.getPost_title() != null && !post.getPost_title().isBlank())
+                        ? post.getPost_title()
+                        : post.getDessert_name();
+                setTextIfExists(R.id.tv_dessert_name, displayTitle);
                 // 카페 이름(있을 때만) · 카테고리 표시
                 TextView tvTastingMeta = findViewById(R.id.tv_tasting_meta);
                 if (tvTastingMeta != null) {

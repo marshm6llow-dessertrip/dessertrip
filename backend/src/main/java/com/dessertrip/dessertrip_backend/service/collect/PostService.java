@@ -166,6 +166,9 @@ public class PostService {
                 String dessertName = Dessert.UNNAMED.equals(dessert.getName()) ? null : dessert.getName();
                 String dessertCategoryName = (dessert.getCategory() != null) ? dessert.getCategory().getName() : null;
                 response.setTastingNoteInfo(cafeName, cafeAddress, cafeLat, cafeLng, dessertName, dessertCategoryName);
+                if (response.getVisitDate() == null && dessert.getVisitDate() != null) {
+                    response.setVisitDate(dessert.getVisitDate());
+                }
             });
         }
 

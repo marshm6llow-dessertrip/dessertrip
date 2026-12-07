@@ -839,6 +839,7 @@ public class CafeDetailSheet {
                 new LinearLayoutManager(context, LinearLayoutManager.HORIZONTAL, false));
         photoList.setAdapter(photoAdapter);
         photoList.setNestedScrollingEnabled(false); // 세로로 끌 때 시트가 움직이도록
+        photoList.setOnFlingListener(null);
         photoSnapHelper.attachToRecyclerView(photoList);
         photoList.addOnScrollListener(new RecyclerView.OnScrollListener() {
             @Override
