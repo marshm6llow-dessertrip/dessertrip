@@ -29,7 +29,6 @@ import com.example.dessertrip.R;
 import com.example.dessertrip.data.GoogleCafeLinkRepository;
 import com.example.dessertrip.data.GoogleCafeSearch;
 import com.example.dessertrip.ui.cafe.CafeDetailSheet;
-import com.example.dessertrip.ui.notification.NotificationActivity;
 
 import com.google.android.gms.maps.CameraUpdateFactory;
 import com.google.android.gms.maps.GoogleMap;
@@ -173,9 +172,7 @@ public class ExploreFragment extends Fragment {
         });
 
         ViewCompat.requestApplyInsets(content);
-        // 알림 종 → 알림 화면 / 카페 카드 → 카페 상세 시트 (담당: 배시온)
-        view.findViewById(R.id.btn_explore_notification).setOnClickListener(v ->
-                startActivity(new android.content.Intent(requireContext(), NotificationActivity.class)));
+        // 카페 카드 → 카페 상세 시트 (담당: 배시온)
         cafeSheet = new CafeDetailSheet(this, view.findViewById(R.id.cafe_detail_sheet));
         cafeLinks = new GoogleCafeLinkRepository(requireContext());
         cafeSheet.setOnRecordCafe(this::startCafeRecord); // '이 카페 기록하기' → 장소가 채워진 기록 화면
@@ -582,6 +579,20 @@ public class ExploreFragment extends Fragment {
                 .inflate(R.layout.layout_explore_filter, content, false);
         content.addView(filterView);
 
+        // 상태바와 내비게이션 바 영역만큼 여백을 줘서 제목과 버튼이 가려지지 않게 함
+        final int padLeft = filterView.getPaddingLeft();
+        final int padTop = filterView.getPaddingTop();
+        final int padRight = filterView.getPaddingRight();
+        final int padBottom = filterView.getPaddingBottom();
+        ViewCompat.setOnApplyWindowInsetsListener(filterView, (v, insets) -> {
+            Insets bars = insets.getInsets(
+                    WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+            v.setPadding(padLeft + bars.left, padTop + bars.top,
+                    padRight + bars.right, padBottom + bars.bottom);
+            return insets;
+        });
+        ViewCompat.requestApplyInsets(filterView);
+
         // 지금 적용된 값에서 시작
         draftDesserts.clear();
         draftDesserts.addAll(selectedDesserts);
@@ -901,6 +912,7 @@ public class ExploreFragment extends Fragment {
                         if (getView() != screen) return;
                         drawMarkers(map, screen, cafes, null);
                         updateAreaName(screen, pos);
+                        loadGoogleCafes(screen, map, pos);
                     }
 
                     @Override
@@ -1147,31 +1159,138 @@ public class ExploreFragment extends Fragment {
             loadTrendingDesserts(screen);
         }
     }
+
     private void loadGoogleCafes(View screen, GoogleMap map, LatLng center) {
         final int request = ++googleRequest;
-        GoogleCafeSearch.searchNearby(requireContext(), center, visibleRadius(map),
+        final LatLngBounds bounds =
+                map.getProjection().getVisibleRegion().latLngBounds;
+
+        GoogleCafeSearch.searchNearby(
+                requireContext(), center, visibleRadius(map),
                 new GoogleCafeSearch.Callback() {
                     @Override
-                    public void onResult(@NonNull java.util.List<GoogleCafeSearch.NearbyCafe> found) {
-                        if (!isAdded() || getView() != screen || request != googleRequest) return;
+                    public void onResult(
+                            @NonNull java.util.List<GoogleCafeSearch.NearbyCafe> found) {
+
+                        if (!isAdded() || getView() != screen
+                                || request != googleRequest) return;
+
                         Cafe[] loaded = new Cafe[found.size()];
+
                         for (int i = 0; i < loaded.length; i++) {
                             GoogleCafeSearch.NearbyCafe g = found.get(i);
-                            loaded[i] = new Cafe(g.position, g.name, g.typeLabel, "", 0);
+
+                            loaded[i] = new Cafe(
+                                    g.position, g.name, g.typeLabel, "", 0);
+
                             loaded[i].placeId = g.placeId;
                         }
-                        cafes = loaded;
-                        currentCafes = loaded;
-                        drawMarkers(map, screen, cafes, null);
-                        loadPinStickers(screen, map, loaded, request);
+
+                        mergeServerCafes(screen, map, loaded, bounds, request);
                     }
 
                     @Override
                     public void onFailed(@NonNull String reason) {
-                        if (!isAdded() || getView() != screen || request != googleRequest) return;
-                        loadCafes(screen, map); // 구글을 못 쓰면 우리 서버 카페로
+                        if (!isAdded() || getView() != screen
+                                || request != googleRequest) return;
+
+                        mergeServerCafes(
+                                screen, map, new Cafe[0], bounds, request);
                     }
                 });
+    }
+
+    private void mergeServerCafes(
+            View screen, GoogleMap map,
+            Cafe[] googleCafes, LatLngBounds bounds, int request) {
+
+        String boundsParam = bounds.southwest.latitude + ","
+                + bounds.southwest.longitude + ","
+                + bounds.northeast.latitude + ","
+                + bounds.northeast.longitude;
+
+        DessertApplication.container(requireContext())
+                .cafeRepository.getCafes(null, boundsParam,
+                        new ApiCallback<CafeDtos.CafeListResponse>() {
+
+                            @Override
+                            public void onSuccess(CafeDtos.CafeListResponse data) {
+                                if (!isAdded() || getView() != screen
+                                        || request != googleRequest) return;
+
+                                java.util.Map<String, Cafe> merged =
+                                        new java.util.LinkedHashMap<>();
+
+                                // 1. 구글 검색 결과 추가
+                                for (Cafe cafe : googleCafes) {
+                                    if (cafe.placeId != null) {
+                                        merged.put(cafe.placeId, cafe);
+                                    }
+                                }
+
+                                // 2. 자체 DB 카페 추가
+                                if (data != null && data.cafes != null) {
+                                    for (CafeDtos.CafeItem c : data.cafes) {
+
+                                        LatLng position =
+                                                new LatLng(c.latitude, c.longitude);
+
+                                        if (!bounds.contains(position)) continue;
+
+                                        String placeId = c.googlePlaceId;
+
+                                        if (placeId == null || placeId.isEmpty()) {
+                                            placeId = null;
+                                        }
+
+                                        String key = placeId != null
+                                                ? placeId : "server:" + c.cafeId;
+
+                                        // 중복 카페는 서버 정보만 보완
+                                        if (merged.containsKey(key)) {
+                                            Cafe existing = merged.get(key);
+                                            existing.cafeId = c.cafeId;
+                                            existing.address = c.address;
+                                            continue;
+                                        }
+
+                                        Cafe cafe = new Cafe(
+                                                position,
+                                                c.cafeName == null ? "" : c.cafeName,
+                                                c.address == null ? "" : c.address,
+                                                "", 0);
+
+                                        cafe.placeId = placeId;
+                                        cafe.cafeId = c.cafeId;
+                                        cafe.address = c.address;
+
+                                        merged.put(key, cafe);
+                                    }
+                                }
+
+                                // 3. 합쳐진 카페 목록 표시
+                                Cafe[] loaded =
+                                        merged.values().toArray(new Cafe[0]);
+
+                                cafes = loaded;
+                                currentCafes = loaded;
+
+                                drawMarkers(map, screen, loaded, null);
+                                loadPinStickers(screen, map, loaded, request);
+                            }
+
+                            @Override
+                            public void onError(ApiError error) {
+                                if (!isAdded() || getView() != screen
+                                        || request != googleRequest) return;
+
+                                cafes = googleCafes;
+                                currentCafes = googleCafes;
+
+                                drawMarkers(map, screen, googleCafes, null);
+                                loadPinStickers(screen, map, googleCafes, request);
+                            }
+                        });
     }
 
     /** 핀들의 장소 ID 로 서버에 등록된 스티커를 받아 핀에 붙인다 */

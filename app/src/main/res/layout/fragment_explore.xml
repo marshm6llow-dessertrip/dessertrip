@@ -49,17 +49,6 @@
                     android:textColor="#302B27"
                     android:textSize="23sp"
                     android:textStyle="bold" />
-
-                <ImageView
-                    android:id="@+id/btn_explore_notification"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="알림"
-                    android:padding="8dp"
-                    android:src="@android:drawable/ic_popup_reminder"
-                    app:tint="#302B27" />
-
             </LinearLayout>
 
             <!-- 검색창 -->

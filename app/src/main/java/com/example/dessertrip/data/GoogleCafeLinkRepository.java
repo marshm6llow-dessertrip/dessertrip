@@ -112,7 +112,29 @@ public final class GoogleCafeLinkRepository {
         api.ensure(req).enqueue(callback(result, "카페 정보를 저장하지 못했어요."));
     }
 
+
     public void stickers(@NonNull Collection<String> placeIds, @NonNull Result<List<CafeStickers>> result) {
+        java.util.List<String> validIds =
+                new java.util.ArrayList<>();
+
+        for (String id : placeIds) {
+            if (id != null && !id.isEmpty()
+                    && !validIds.contains(id)) {
+                validIds.add(id);
+            }
+        }
+
+        placeIds = validIds;
+
+        if (validIds.size() > MAX_PLACE_IDS) {
+
+            java.util.List<CafeStickers> combined =
+                    new java.util.ArrayList<>();
+
+            stickersInBatches(validIds, 0, combined, result);
+            return;
+        }
+
         if (placeIds.isEmpty()) {
             result.onSuccess(Collections.<CafeStickers>emptyList());
             return;
@@ -141,6 +163,37 @@ public final class GoogleCafeLinkRepository {
                 result.onFailed("스티커를 불러오지 못했어요.");
             }
         });
+    }
+
+    private void stickersInBatches(
+            List<String> ids,
+            int start,
+            List<CafeStickers> combined,
+            Result<List<CafeStickers>> result) {
+
+        if (start >= ids.size()) {
+            result.onSuccess(combined);
+            return;
+        }
+
+        int end = Math.min(start + MAX_PLACE_IDS, ids.size());
+
+        stickers(ids.subList(start, end),
+                new Result<List<CafeStickers>>() {
+
+                    @Override
+                    public void onSuccess(
+                            @NonNull List<CafeStickers> data) {
+
+                        combined.addAll(data);
+                        stickersInBatches(ids, end, combined, result);
+                    }
+
+                    @Override
+                    public void onFailed(@NonNull String message) {
+                        result.onFailed(message);
+                    }
+                });
     }
 
     private static <T> Callback<T> callback(Result<T> result, String failMessage) {
