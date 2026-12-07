@@ -42,7 +42,7 @@ public class CommunityShareService {
     public void shareIfAbsent(Dessert dessert, String authorName) {
         PostCategory category = tastingNoteCategory();
         if (postRepository.existsByDessertIdAndPostCategory(dessert.getId(), category)) return;
-        Post post = new Post(dessert.getUserId(), category, authorName + "님이 테이스팅 노트를 작성했어요!");
+        Post post = new Post(dessert.getUserId(), category, buildAutoTitle(authorName, dessert));
         post.copyFrom(dessert);
         postRepository.save(post);
     }
@@ -64,7 +64,7 @@ public class CommunityShareService {
         if (!existing.isEmpty()) {
             post = existing.get(0);
         } else {
-            Post created = new Post(dessert.getUserId(), category, author.getName() + "님이 테이스팅 노트를 작성했어요!");
+            Post created = new Post(dessert.getUserId(), category, buildAutoTitle(author.getName(), dessert));
             created.copyFrom(dessert);
             post = postRepository.save(created);
         }
@@ -109,5 +109,12 @@ public class CommunityShareService {
     private PostCategory tastingNoteCategory() {
         return postCategoryRepository.findByName(TASTING_NOTE)
                 .orElseGet(() -> postCategoryRepository.save(new PostCategory(TASTING_NOTE, "테이스팅 노트를 커뮤니티에 공유한 글")));
+    }
+    private String buildAutoTitle(String authorName, Dessert dessert) {
+        String dessertName = dessert.getName();
+        if (dessertName != null && !dessertName.isBlank() && !Dessert.UNNAMED.equals(dessertName)) {
+            return authorName + "님의 " + dessertName.trim() + " 테이스팅 노트";
+        }
+        return authorName + "님이 테이스팅 노트를 작성했어요!";
     }
 }

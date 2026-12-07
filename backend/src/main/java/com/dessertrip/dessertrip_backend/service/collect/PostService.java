@@ -10,6 +10,7 @@ import com.dessertrip.dessertrip_backend.dto.collect.PostListResponse;
 import com.dessertrip.dessertrip_backend.dto.collect.PostListResponse.AuthorInfo;
 import com.dessertrip.dessertrip_backend.dto.collect.PostListResponse.PostSummary;
 import com.dessertrip.dessertrip_backend.dto.collect.PostUpdateRequest;
+import com.dessertrip.dessertrip_backend.entity.collect.Dessert;
 import com.dessertrip.dessertrip_backend.entity.collect.Post;
 import com.dessertrip.dessertrip_backend.entity.collect.PostCategory;
 import com.dessertrip.dessertrip_backend.entity.collect.PostImage;
@@ -19,6 +20,7 @@ import com.dessertrip.dessertrip_backend.repository.collect.PostCategoryReposito
 import com.dessertrip.dessertrip_backend.repository.collect.PostLikeRepository;
 import com.dessertrip.dessertrip_backend.repository.collect.PostMarkRepository;
 import com.dessertrip.dessertrip_backend.repository.collect.PostRepository;
+import com.dessertrip.dessertrip_backend.repository.collect.DessertRepository;
 import com.dessertrip.dessertrip_backend.repository.collect.UserRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -45,6 +47,7 @@ public class PostService {
     private final CurrentUserService currentUser;
     private final FileStorageService fileStorage;
     private final FileUrlResolver urls;
+    private final DessertRepository dessertRepository;
 
     public PostService(
             PostRepository postRepository,
@@ -53,6 +56,7 @@ public class PostService {
             CommentRepository commentRepository,
             PostLikeRepository postLikeRepository,
             PostMarkRepository postMarkRepository,
+            DessertRepository dessertRepository,
             CurrentUserService currentUser,
             FileStorageService fileStorage,
             FileUrlResolver urls
@@ -66,6 +70,7 @@ public class PostService {
         this.currentUser = currentUser;
         this.fileStorage = fileStorage;
         this.urls = urls;
+        this.dessertRepository = dessertRepository;
     }
 
     @Transactional(readOnly = true)
@@ -131,7 +136,7 @@ public class PostService {
         boolean isLiked = postLikeRepository.existsByUserIdAndPostId(currentUserId, post.getId());
         boolean isBookmarked = postMarkRepository.existsByUserIdAndPostId(currentUserId, post.getId());
 
-        return new PostDetailResponse(
+        PostDetailResponse response = new PostDetailResponse(
                 post.getId(),
                 post.getPostTitle(),
                 post.getPostText(),
@@ -150,6 +155,24 @@ public class PostService {
                 isBookmarked,
                 post.getCreatedAt()
         );
+
+        if (post.getDessertId() != null) {
+            dessertRepository.findById(post.getDessertId()).ifPresent(dessert -> {
+                var cafe = dessert.getCafe();
+                String cafeName = (cafe != null) ? cafe.getName() : null;
+                String cafeAddress = (cafe != null) ? cafe.getAddress() : null;
+                Double cafeLat = (cafe != null) ? cafe.getLatitude() : null;
+                Double cafeLng = (cafe != null) ? cafe.getLongitude() : null;
+                String dessertName = Dessert.UNNAMED.equals(dessert.getName()) ? null : dessert.getName();
+                String dessertCategoryName = (dessert.getCategory() != null) ? dessert.getCategory().getName() : null;
+                response.setTastingNoteInfo(cafeName, cafeAddress, cafeLat, cafeLng, dessertName, dessertCategoryName);
+                if (response.getVisitDate() == null && dessert.getVisitDate() != null) {
+                    response.setVisitDate(dessert.getVisitDate());
+                }
+            });
+        }
+
+        return response;
     }
 
     @Transactional
@@ -292,8 +315,11 @@ public class PostService {
         long likeCount = postLikeRepository.countByPostId(post.getId());
         long commentCount = commentRepository.countByPostId(post.getId());
 
+        Integer categoryId = (post.getPostCategory() != null) ? post.getPostCategory().getId() : 1;
+
         return new PostSummary(
                 post.getId(),
+                categoryId,
                 post.getPostTitle(),
                 author,
                 thumbnailUrl,
