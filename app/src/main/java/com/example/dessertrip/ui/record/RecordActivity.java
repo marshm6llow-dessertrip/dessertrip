@@ -23,10 +23,46 @@ import com.example.dessertrip.R;
  * 시작 방법
  *  - 하단 '기록하기' 탭: 그냥 startActivity (진입 화면부터 시작)
  *  - 도감에서 기존 항목의 노트 작성/수정: EXTRA_STICKER_ID 를 넣어 startActivity (노트 화면부터 시작)
+ *  - 카페 상세의 '이 카페 기록하기': forCafe(...) 로 만든 Intent (진입 화면부터, 노트의 장소가 그 카페로 미리 채워짐)
  */
 public class RecordActivity extends AppCompatActivity {
 
     public static final String EXTRA_STICKER_ID = "stickerId";
+    public static final String EXTRA_CAFE_ID = "cafeId";
+    public static final String EXTRA_CAFE_NAME = "cafeName";
+    public static final String EXTRA_CAFE_ADDRESS = "cafeAddress";
+    public static final String EXTRA_GOOGLE_PLACE_ID = "googlePlaceId";
+
+    /** 카페 상세의 '이 카페 기록하기'용 Intent. cafeId 는 우리 DB 카페 번호(1 이상) */
+    public static android.content.Intent forCafe(android.content.Context context, int cafeId, String name,
+                                                 @androidx.annotation.Nullable String address,
+                                                 @androidx.annotation.Nullable String googlePlaceId) {
+        android.content.Intent intent = new android.content.Intent(context, RecordActivity.class);
+        intent.putExtra(EXTRA_CAFE_ID, cafeId);
+        intent.putExtra(EXTRA_CAFE_NAME, name);
+        intent.putExtra(EXTRA_CAFE_ADDRESS, address);
+        intent.putExtra(EXTRA_GOOGLE_PLACE_ID, googlePlaceId);
+        return intent;
+    }
+
+    /**
+     * 카페 상세에서 들어왔으면 그 카페를 장소로 돌려준다 (없으면 null).
+     * 한 번 꺼내면 지워서, 사용자가 장소를 직접 지운 뒤 화면이 다시 그려져도 다시 채우지 않는다.
+     */
+    @androidx.annotation.Nullable
+    public static com.example.dessertrip.ui.collect.data.PlaceDto takePresetPlace(android.app.Activity activity) {
+        android.content.Intent intent = activity.getIntent();
+        int cafeId = intent.getIntExtra(EXTRA_CAFE_ID, 0);
+        String name = intent.getStringExtra(EXTRA_CAFE_NAME);
+        if (cafeId <= 0 || name == null) return null;
+        com.example.dessertrip.ui.collect.data.PlaceDto place =
+                new com.example.dessertrip.ui.collect.data.PlaceDto(String.valueOf(cafeId), name);
+        String address = intent.getStringExtra(EXTRA_CAFE_ADDRESS);
+        if (address != null) place.address = address;
+        place.googlePlaceId = intent.getStringExtra(EXTRA_GOOGLE_PLACE_ID);
+        intent.removeExtra(EXTRA_CAFE_ID);
+        return place;
+    }
 
     /** 기록 플로우를 끝내고 도감 탭으로 돌아가게 한다 (MainActivity 가 RESULT_OK 를 받으면 도감을 보여 준다). */
     public static void finishToArchive(android.app.Activity activity) {

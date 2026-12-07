@@ -178,6 +178,7 @@ public class ExploreFragment extends Fragment {
                 startActivity(new android.content.Intent(requireContext(), NotificationActivity.class)));
         cafeSheet = new CafeDetailSheet(this, view.findViewById(R.id.cafe_detail_sheet));
         cafeLinks = new GoogleCafeLinkRepository(requireContext());
+        cafeSheet.setOnRecordCafe(this::startCafeRecord); // '이 카페 기록하기' → 장소가 채워진 기록 화면
         view.findViewById(R.id.explore_cafe_card).setOnClickListener(v -> {
             Cafe c = selectedCafe;
             if (c == null) return;
@@ -373,6 +374,63 @@ public class ExploreFragment extends Fragment {
                         onLocationGranted = null;
                         if (granted && task != null && isAdded()) task.run();
                     });
+
+    // 카페 상세의 '이 카페 기록하기' (담당: 배시온)
+    // 기록을 저장하고 돌아오면 지도 핀 스티커를 다시 불러와 방금 붙인 스티커가 보이게 한다.
+    private final androidx.activity.result.ActivityResultLauncher<android.content.Intent> cafeRecordLauncher =
+            registerForActivityResult(
+                    new androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult(),
+                    result -> {
+                        if (result.getResultCode() != android.app.Activity.RESULT_OK) return;
+                        View screen = getView();
+                        if (!isAdded() || screen == null || currentMap == null) return;
+                        loadGoogleCafes(screen, currentMap, currentMap.getCameraPosition().target);
+                    });
+
+    private boolean startingRecord;
+
+    private void startCafeRecord(@NonNull com.example.dessertrip.data.model.Cafe cafe) {
+        if (startingRecord) return;
+        String name = cafe.getName();
+        String address = cafe.getAddress();
+        String googleId = cafe.getPlaceId();
+        boolean isGoogle = googleId != null && !googleId.startsWith("dummy-");
+
+        // 이미 우리 DB에 있는 카페 (스티커가 붙은 핀, 서버 카페)
+        Cafe pin = selectedCafe;
+        if (pin != null && pin.cafeId > 0 && TextUtils.equals(pin.name, name)) {
+            launchCafeRecord(pin.cafeId, name, address, isGoogle ? googleId : pin.placeId);
+            return;
+        }
+        if (!isGoogle) {
+            // 예시 카페 등 서버에 연결할 수 없는 카페: 장소는 기록 화면에서 고르게 한다
+            Toast.makeText(requireContext(), "장소는 기록 화면에서 골라 주세요.", Toast.LENGTH_SHORT).show();
+            cafeRecordLauncher.launch(new android.content.Intent(requireContext(),
+                    com.example.dessertrip.ui.record.RecordActivity.class));
+            return;
+        }
+        // 구글 카페: 서버에 연결(없으면 생성)해 우리 cafe_id 를 받은 뒤 기록 화면으로
+        startingRecord = true;
+        cafeLinks.ensure(googleId, name, address, cafe.getLatitude(), cafe.getLongitude(),
+                new GoogleCafeLinkRepository.Result<GoogleCafeLinkRepository.LinkedCafe>() {
+                    @Override public void onSuccess(@NonNull GoogleCafeLinkRepository.LinkedCafe data) {
+                        startingRecord = false;
+                        if (!isAdded()) return;
+                        launchCafeRecord(data.cafeId, name, address, googleId);
+                    }
+
+                    @Override public void onFailed(@NonNull String message) {
+                        startingRecord = false;
+                        if (!isAdded()) return;
+                        Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show();
+                    }
+                });
+    }
+
+    private void launchCafeRecord(int cafeId, String name, @Nullable String address, @Nullable String googleId) {
+        cafeRecordLauncher.launch(com.example.dessertrip.ui.record.RecordActivity.forCafe(
+                requireContext(), cafeId, name, address, googleId));
+    }
 
     private boolean hasLocationPermission() {
         return androidx.core.content.ContextCompat.checkSelfPermission(requireContext(),
