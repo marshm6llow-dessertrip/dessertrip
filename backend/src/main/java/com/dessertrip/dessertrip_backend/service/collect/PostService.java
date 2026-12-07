@@ -131,6 +131,30 @@ public class PostService {
                 .map(img -> urls.toUrl(img.getImageUrl()))
                 .toList();
 
+        String postText = post.getPostText();
+        var dessertOpt = (post.getDessertId() != null)
+                ? dessertRepository.findById(post.getDessertId())
+                : java.util.Optional.<Dessert>empty();
+
+        if (dessertOpt.isPresent()) {
+            Dessert dessert = dessertOpt.get();
+            // 1) 후기 본문이 Post에 비어 있으면 Dessert의 테이스팅 노트 본문으로 채움
+            if ((postText == null || postText.isBlank()) && dessert.getDescription() != null) {
+                postText = dessert.getDescription();
+            }
+            // 2) 사진이 Post에 비어 있으면 Dessert 첨부 사진 -> 스티커 이미지 순으로 채움
+            if (imageUrls.isEmpty()) {
+                List<String> dessertFiles = dessert.imageFileNames();
+                if (!dessertFiles.isEmpty()) {
+                    imageUrls = dessertFiles.stream()
+                            .map(urls::toUrl)
+                            .toList();
+                } else if (dessert.getSticker() != null && dessert.getSticker().getImgUrl() != null) {
+                    imageUrls = List.of(urls.toUrl(dessert.getSticker().getImgUrl()));
+                }
+            }
+        }
+
         long likeCount = postLikeRepository.countByPostId(post.getId());
         long commentCount = commentRepository.countByPostId(post.getId());
         boolean isLiked = postLikeRepository.existsByUserIdAndPostId(currentUserId, post.getId());
@@ -139,7 +163,7 @@ public class PostService {
         PostDetailResponse response = new PostDetailResponse(
                 post.getId(),
                 post.getPostTitle(),
-                post.getPostText(),
+                postText,
                 category,
                 author,
                 post.getCafeId(),
@@ -156,21 +180,20 @@ public class PostService {
                 post.getCreatedAt()
         );
 
-        if (post.getDessertId() != null) {
-            dessertRepository.findById(post.getDessertId()).ifPresent(dessert -> {
-                var cafe = dessert.getCafe();
-                String cafeName = (cafe != null) ? cafe.getName() : null;
-                String cafeAddress = (cafe != null) ? cafe.getAddress() : null;
-                Double cafeLat = (cafe != null) ? cafe.getLatitude() : null;
-                Double cafeLng = (cafe != null) ? cafe.getLongitude() : null;
-                String dessertName = Dessert.UNNAMED.equals(dessert.getName()) ? null : dessert.getName();
-                String dessertCategoryName = (dessert.getCategory() != null) ? dessert.getCategory().getName() : null;
-                response.setTastingNoteInfo(cafeName, cafeAddress, cafeLat, cafeLng, dessertName, dessertCategoryName);
-                if (response.getVisitDate() == null && dessert.getVisitDate() != null) {
-                    response.setVisitDate(dessert.getVisitDate());
-                }
-            });
-        }
+        dessertOpt.ifPresent(dessert -> {
+            var cafe = dessert.getCafe();
+            String cafeName = (cafe != null) ? cafe.getName() : null;
+            String cafeAddress = (cafe != null) ? cafe.getAddress() : null;
+            Double cafeLat = (cafe != null) ? cafe.getLatitude() : null;
+            Double cafeLng = (cafe != null) ? cafe.getLongitude() : null;
+            String dessertName = Dessert.UNNAMED.equals(dessert.getName()) ? null : dessert.getName();
+            String dessertCategoryName = (dessert.getCategory() != null) ? dessert.getCategory().getName() : null;
+            response.setTastingNoteInfo(cafeName, cafeAddress, cafeLat, cafeLng, dessertName, dessertCategoryName);
+
+            if (response.getVisitDate() == null && dessert.getVisitDate() != null) {
+                response.setVisitDate(dessert.getVisitDate());
+            }
+        });
 
         return response;
     }
