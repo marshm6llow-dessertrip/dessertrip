@@ -323,7 +323,7 @@ public class MyFragment extends Fragment {
         if (selectedTab == TAB_SAVED) bindTab();
     }
 
-    /** 저장한 카페: 이름 + 주소 + 저장한 날. 누르면 지도 앱, ⋮ 로 저장 해제 */
+    /** 저장한 카페: 이름 + 주소 + 저장한 날. 누르면 탐색 지도에서 그 카페 상세, ⋮ 로 저장 해제 */
     private void bindSavedCafes(LinearLayout list, TextView empty) {
         if (!savedLoaded) {
             empty.setText(savedError != null ? savedError : "저장한 카페를 불러오는 중이에요");
@@ -347,10 +347,22 @@ public class MyFragment extends Fragment {
             TextView extra = row.findViewById(R.id.tv_profile_item_extra);
             if (c.savedAt != null) extra.setText("저장 " + c.savedAt.replace('-', '.'));
             else extra.setVisibility(View.GONE);
-            row.setOnClickListener(v -> openSavedCafeInMaps(c));
+            row.setOnClickListener(v -> openSavedCafe(c));
             row.findViewById(R.id.btn_profile_item_manage).setOnClickListener(v -> confirmUnsave(c));
             list.addView(row);
         }
+    }
+
+    /** 탐색 탭으로 가서 지도를 그 카페로 옮기고 카페 상세를 연다 (위치를 모르면 구글 지도 앱으로) */
+    private void openSavedCafe(com.example.dessertrip.data.GoogleCafeLinkRepository.SavedCafe c) {
+        BottomNavigationView nav = requireActivity().findViewById(R.id.bottom_nav);
+        if (nav == null || c.latitude == null || c.longitude == null) {
+            openSavedCafeInMaps(c);
+            return;
+        }
+        com.example.dessertrip.ui.explore.ExploreFragment.requestOpenCafe(c.googlePlaceId,
+                c.cafeName == null ? "" : c.cafeName, c.address, c.latitude, c.longitude);
+        nav.setSelectedItemId(R.id.nav_explore);
     }
 
     /** 구글 지도 앱(없으면 브라우저)으로 그 카페 열기 */
