@@ -62,6 +62,13 @@ public class NoteFragment extends Fragment {
         vm = ViewModels.register(this);
         stickerId = getArguments() == null ? -1L : getArguments().getLong("stickerId", -1L);
         if (stickerId > 0) vm.loadExisting(stickerId);
+        else {
+            // 카페 상세의 '이 카페 기록하기'로 들어왔으면 장소를 그 카페로 미리 채운다 (담당: 배시온)
+            com.example.dessertrip.ui.collect.data.PlaceDto preset =
+                    com.example.dessertrip.ui.record.RecordActivity.takePresetPlace(requireActivity());
+            NoteForm current = vm.form.getValue();
+            if (preset != null && current != null && current.place == null) vm.setPlace(preset);
+        }
 
         b.topBar.titleText.setText("테이스팅 노트");
         b.topBar.backButton.setOnClickListener(v -> { if (!nav.popBackStack()) requireActivity().finish(); });
