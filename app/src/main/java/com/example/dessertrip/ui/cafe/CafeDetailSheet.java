@@ -60,8 +60,9 @@ import java.util.Set;
  * 뒤로가기: 전체 상세 → 요약 → 숨김 순서로 닫힌다.
  *
  * 데이터:
- * - 메뉴·사진·설명·기록: DummyCafeData (TODO: 서버 연동)
- * - 이름·주소·영업시간·평점·전화·웹사이트: placeId가 실제 구글 장소 ID면 구글 값으로 덮어씀
+ * - 예시(dummy-) 카페: DummyCafeData
+ * - 구글 카페: 이름·주소·영업시간·평점·전화·웹사이트·사진은 구글,
+ *   메뉴(기록된 디저트)·기록(공유 게시글)·별점은 우리 서버 (GET /api/v1/cafes/google/{placeId}/desserts)
  */
 public class CafeDetailSheet {
 
@@ -212,7 +213,7 @@ public class CafeDetailSheet {
      */
     public void show(@Nullable String placeId, @Nullable String name,
                      double latitude, double longitude, @Nullable String category) {
-        // TODO: 서버 연동 후 우리 데이터(메뉴·사진·기록)를 서버에서 조회
+        // 예시 카페는 더미, 구글 카페는 구글 정보 + 우리 서버 기록(loadRecordedDesserts)
         Cafe found = DummyCafeData.findById(placeId);
         if (found == null && GooglePlaceLoader.isGooglePlaceId(placeId)) {
             found = Cafe.fromGoogle(placeId, name == null ? "" : name, latitude, longitude, category);
@@ -708,6 +709,8 @@ public class CafeDetailSheet {
                 recordRatingAvg = result.cafeAverageRating;
                 recordRatingCount = result.cafeRatingCount;
                 bindRatings();
+                bindServerCounts(result.recordCount);
+                bindServerRecords(result.records);
                 if (!result.desserts.isEmpty() && result.desserts.get(0).dessertName != null
                         && !result.desserts.get(0).dessertName.isEmpty()) {
                     CafeDessertsDto.Item top = result.desserts.get(0);
@@ -808,6 +811,39 @@ public class CafeDetailSheet {
             ((TextView) item.findViewById(R.id.tv_record_dessert)).setText(record.getDessertName());
             ((TextView) item.findViewById(R.id.tv_record_content)).setText(record.getContent());
             setImage(item.findViewById(R.id.iv_record_sticker), record.getStickerRes());
+            recordsList.addView(item);
+        }
+    }
+
+    /** 구글 카페: 기록 수를 서버 값으로 (저장 수는 북마크 API 연동 전이라 표시하지 않음) */
+    private void bindServerCounts(int recordCount) {
+        setText(R.id.tv_cafe_counts, String.format(Locale.KOREA, "기록 %,d개", recordCount));
+        tabs[2].setText(String.format(Locale.KOREA, "기록 %,d", recordCount));
+    }
+
+    /** 구글 카페의 기록 탭: 이 카페로 공유된 커뮤니티 게시글 */
+    private void bindServerRecords(@Nullable List<CafeDessertsDto.Record> records) {
+        recordsList.removeAllViews();
+        boolean empty = records == null || records.isEmpty();
+        sheet.findViewById(R.id.tv_records_empty).setVisibility(empty ? View.VISIBLE : View.GONE);
+        if (empty) return;
+        LayoutInflater inflater = LayoutInflater.from(context);
+        for (CafeDessertsDto.Record r : records) {
+            View item = inflater.inflate(R.layout.item_cafe_record, recordsList, false);
+            ((TextView) item.findViewById(R.id.tv_record_nickname)).setText(r.userName == null ? "" : r.userName);
+            String date = r.visitDate == null ? "" : r.visitDate.replace('-', '.');
+            ((TextView) item.findViewById(R.id.tv_record_date)).setText(date);
+            String title = r.title == null ? "" : r.title;
+            if (r.rating != null && r.rating > 0) title += String.format(Locale.KOREA, "  ★%.1f", r.rating);
+            ((TextView) item.findViewById(R.id.tv_record_dessert)).setText(title);
+            TextView content = item.findViewById(R.id.tv_record_content);
+            boolean noText = r.text == null || r.text.trim().isEmpty();
+            content.setText(noText ? "" : r.text.trim());
+            content.setVisibility(noText ? View.GONE : View.VISIBLE);
+            ImageView sticker = item.findViewById(R.id.iv_record_sticker);
+            sticker.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            if (r.stickerUrl != null) Glide.with(sticker).load(r.stickerUrl).into(sticker);
+            else sticker.setImageDrawable(null);
             recordsList.addView(item);
         }
     }

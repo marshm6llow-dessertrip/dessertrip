@@ -376,18 +376,23 @@ public class ExploreFragment extends Fragment {
                     });
 
     // 카페 상세의 '이 카페 기록하기' (담당: 배시온)
+    private boolean startingRecord;
+    @Nullable private String lastRecordPlaceId;
     // 기록을 저장하고 돌아오면 지도 핀 스티커를 다시 불러와 방금 붙인 스티커가 보이게 한다.
     private final androidx.activity.result.ActivityResultLauncher<android.content.Intent> cafeRecordLauncher =
             registerForActivityResult(
                     new androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult(),
                     result -> {
                         if (result.getResultCode() != android.app.Activity.RESULT_OK) return;
+                        // 카페 상세가 새 기록을 보도록 캐시를 비운다
+                        if (lastRecordPlaceId != null) {
+                            com.example.dessertrip.data.CafeDessertRepository.invalidate(lastRecordPlaceId);
+                        }
                         View screen = getView();
                         if (!isAdded() || screen == null || currentMap == null) return;
                         loadGoogleCafes(screen, currentMap, currentMap.getCameraPosition().target);
                     });
 
-    private boolean startingRecord;
 
     private void startCafeRecord(@NonNull com.example.dessertrip.data.model.Cafe cafe) {
         if (startingRecord) return;
@@ -428,6 +433,7 @@ public class ExploreFragment extends Fragment {
     }
 
     private void launchCafeRecord(int cafeId, String name, @Nullable String address, @Nullable String googleId) {
+        lastRecordPlaceId = googleId;
         cafeRecordLauncher.launch(com.example.dessertrip.ui.record.RecordActivity.forCafe(
                 requireContext(), cafeId, name, address, googleId));
     }
