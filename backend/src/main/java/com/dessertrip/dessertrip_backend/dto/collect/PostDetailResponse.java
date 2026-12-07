@@ -40,6 +40,15 @@ public class PostDetailResponse {
     @JsonProperty("dessert_category_name")
     private String dessertCategoryName;
 
+    @JsonProperty("cafe_address")
+    private String cafeAddress;
+
+    @JsonProperty("cafe_latitude")
+    private Double cafeLatitude;
+
+    @JsonProperty("cafe_longitude")
+    private Double cafeLongitude;
+
     private Double rating;
 
     @JsonProperty("sticker_id")
@@ -98,10 +107,17 @@ public class PostDetailResponse {
 
     public String getCafeName() { return cafeName; }
     public String getDessertName() { return dessertName; }
+    public String getCafeAddress() { return cafeAddress; }
+    public Double getCafeLatitude() { return cafeLatitude; }
+    public Double getCafeLongitude() { return cafeLongitude; }
     public String getDessertCategoryName() { return dessertCategoryName; }
 
-    public void setTastingNoteInfo(String cafeName, String dessertName, String dessertCategoryName) {
+    public void setTastingNoteInfo(String cafeName, String cafeAddress, Double cafeLatitude, Double cafeLongitude,
+                                   String dessertName, String dessertCategoryName) {
         this.cafeName = cafeName;
+        this.cafeAddress = cafeAddress;
+        this.cafeLatitude = cafeLatitude;
+        this.cafeLongitude = cafeLongitude;
         this.dessertName = dessertName;
         this.dessertCategoryName = dessertCategoryName;
     }

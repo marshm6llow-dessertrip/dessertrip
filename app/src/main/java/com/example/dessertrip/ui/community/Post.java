@@ -12,6 +12,10 @@ public class Post {
     private String cafe_name;
     private String dessert_name;
     private String dessert_category_name;
+    private String cafe_address;
+    private Double cafe_latitude;
+    private Double cafe_longitude;
+    private String visit_date;
     private int like_count;
     private int comment_count;
     private final String created_at;
@@ -67,6 +71,16 @@ public class Post {
     public String getDessert_category_name() { return dessert_category_name; }
     public void setDessert_category_name(String dessert_category_name) { this.dessert_category_name = dessert_category_name; }
 
+    public String getCafe_address() { return cafe_address; }
+    public void setCafe_address(String cafe_address) { this.cafe_address = cafe_address; }
+
+    public Double getCafe_latitude() { return cafe_latitude; }
+    public void setCafe_latitude(Double cafe_latitude) { this.cafe_latitude = cafe_latitude; }
+
+    public Double getCafe_longitude() { return cafe_longitude; }
+    public void setCafe_longitude(Double cafe_longitude) { this.cafe_longitude = cafe_longitude; }
+    public String getVisit_date() { return visit_date; }
+    public void setVisit_date(String visit_date) { this.visit_date = visit_date; }
     public void setPost_title(String t) { this.post_title = t; }
     public void setPost_content(String c) { this.post_content = c; }
     public void setLike_count(int count) { this.like_count = count; }

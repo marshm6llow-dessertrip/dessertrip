@@ -121,11 +121,20 @@ public class CafeDetailSheet {
 
     private int serverRequest; // showServerCafe 의 구글 찾기 요청 번호 (오래된 응답 무시용)
 
+    public CafeDetailSheet(@NonNull androidx.activity.ComponentActivity activity, @NonNull View sheetView) {
+        this(activity, activity, sheetView);
+    }
+
     public CafeDetailSheet(@NonNull Fragment host, @NonNull View sheetView) {
-        this.context = host.requireContext();
+        this(host.requireActivity(), host.getViewLifecycleOwner(), sheetView);
+    }
+
+    private CafeDetailSheet(@NonNull androidx.activity.ComponentActivity activity,
+                            @NonNull androidx.lifecycle.LifecycleOwner lifecycleOwner,
+                            @NonNull View sheetView) {
+        this.context = activity;
         this.sheet = sheetView;
 
-        // <include>에 layout 속성을 써서 behavior가 빠졌을 때를 대비
         ViewGroup.LayoutParams params = sheet.getLayoutParams();
         if (params instanceof CoordinatorLayout.LayoutParams
                 && ((CoordinatorLayout.LayoutParams) params).getBehavior() == null) {
@@ -172,8 +181,8 @@ public class CafeDetailSheet {
                 }
             }
         };
-        host.requireActivity().getOnBackPressedDispatcher()
-                .addCallback(host.getViewLifecycleOwner(), backCallback);
+        activity.getOnBackPressedDispatcher()
+                .addCallback(lifecycleOwner, backCallback);
 
         behavior.addBottomSheetCallback(new BottomSheetBehavior.BottomSheetCallback() {
             @Override
@@ -193,7 +202,6 @@ public class CafeDetailSheet {
 
             @Override
             public void onSlide(@NonNull View bottomSheet, float slideOffset) {
-                // slideOffset: -1(숨김) ~ 0(요약) ~ 1(전체)
                 applyProgress(Math.max(0f, slideOffset));
             }
         });

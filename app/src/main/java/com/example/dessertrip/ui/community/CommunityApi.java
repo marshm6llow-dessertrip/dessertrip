@@ -80,7 +80,8 @@ public interface CommunityApi {
 
     class PostSummaryDto {
         @SerializedName("post_id") public int postId;
-        @SerializedName("post_category_id") public int postCategoryId;
+        @SerializedName("post_category_id")
+        public Integer postCategoryId;
         @SerializedName("post_title") public String postTitle;
         @SerializedName("post_text") public String postText;
         public AuthorDto author;
@@ -112,6 +113,15 @@ public interface CommunityApi {
         @SerializedName("is_liked") public boolean isLiked;
         @SerializedName("is_bookmarked") public boolean isBookmarked;
         @SerializedName("created_at") public String createdAt;
+        @SerializedName("cafe_address")
+        public String cafeAddress;
+
+        @SerializedName("cafe_latitude")
+        public Double cafeLatitude;
+
+        @SerializedName("cafe_longitude")
+        public Double cafeLongitude;
+        @SerializedName("visit_date") public String visitDate;
     }
 
     class AuthorDto {

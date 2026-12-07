@@ -158,10 +158,14 @@ public class PostService {
 
         if (post.getDessertId() != null) {
             dessertRepository.findById(post.getDessertId()).ifPresent(dessert -> {
-                String cafeName = (dessert.getCafe() != null) ? dessert.getCafe().getName() : null;
+                var cafe = dessert.getCafe();
+                String cafeName = (cafe != null) ? cafe.getName() : null;
+                String cafeAddress = (cafe != null) ? cafe.getAddress() : null;
+                Double cafeLat = (cafe != null) ? cafe.getLatitude() : null;
+                Double cafeLng = (cafe != null) ? cafe.getLongitude() : null;
                 String dessertName = Dessert.UNNAMED.equals(dessert.getName()) ? null : dessert.getName();
                 String dessertCategoryName = (dessert.getCategory() != null) ? dessert.getCategory().getName() : null;
-                response.setTastingNoteInfo(cafeName, dessertName, dessertCategoryName);
+                response.setTastingNoteInfo(cafeName, cafeAddress, cafeLat, cafeLng, dessertName, dessertCategoryName);
             });
         }
 
@@ -308,8 +312,11 @@ public class PostService {
         long likeCount = postLikeRepository.countByPostId(post.getId());
         long commentCount = commentRepository.countByPostId(post.getId());
 
+        Integer categoryId = (post.getPostCategory() != null) ? post.getPostCategory().getId() : 1;
+
         return new PostSummary(
                 post.getId(),
+                categoryId,
                 post.getPostTitle(),
                 author,
                 thumbnailUrl,

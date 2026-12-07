@@ -96,6 +96,10 @@ public class PostRepository {
                 post.setCafe_name(d.cafeName);
                 post.setDessert_name(d.dessertName);
                 post.setDessert_category_name(d.dessertCategoryName);
+                post.setCafe_address(d.cafeAddress);
+                post.setCafe_latitude(d.cafeLatitude);
+                post.setCafe_longitude(d.cafeLongitude);
+                post.setVisit_date(d.visitDate);
                 callback.onSuccess(post);
             }
 
