@@ -16,7 +16,8 @@ public record ProfileResponse(
         @JsonProperty("record_count") int recordCount,
         @JsonProperty("friend_count") int friendCount,
         @JsonProperty("stickers_until_next_level") int stickersUntilNextLevel,
-        @JsonProperty("recent_stickers") List<RecentSticker> recentStickers) {
+        @JsonProperty("recent_stickers") List<RecentSticker> recentStickers,
+        @JsonProperty("profile_img_url") String profileImgUrl) {
 
     public record RecentSticker(
             @JsonProperty("sticker_id") int stickerId,

@@ -91,4 +91,15 @@ public class User extends BaseTimeEntity {
     public UserTitle getTitle() { return title; }
 
     public String getProfileImgUrl() { return profileImgUrl; }
+
+    /** 프로필 편집: 닉네임·한줄소개 (검사는 서비스에서). (담당: 배시온) */
+    public void updateProfile(String name, String description) {
+        this.name = name;
+        this.description = description;
+    }
+
+    /** 프로필 사진 주소 (null 이면 기본 사진) */
+    public void changeProfileImage(String profileImgUrl) {
+        this.profileImgUrl = profileImgUrl;
+    }
 }

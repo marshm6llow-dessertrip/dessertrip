@@ -1,0 +1,223 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 프로필 편집 — Figma "프로필 편집". 입력칸·버튼 스타일은 카페 등록 문의 화면(styles_cafe_register)과 같다. 담당: 배시온 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/profile_edit_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/background"
+    android:orientation="vertical">
+
+    <!-- 상단 내비게이션 -->
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="58dp">
+
+        <ImageButton
+            android:id="@+id/btn_profile_edit_back"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:layout_gravity="center_vertical"
+            android:layout_marginStart="11dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="뒤로 가기"
+            android:padding="11dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_chevron_left" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:text="프로필 편집"
+            android:textColor="@color/text_primary"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+    </FrameLayout>
+
+    <androidx.core.widget.NestedScrollView
+        android:id="@+id/profile_edit_scroll"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingStart="22dp"
+            android:paddingTop="22dp"
+            android:paddingEnd="22dp"
+            android:paddingBottom="24dp">
+
+            <!-- 프로필 사진 (누르면 변경) -->
+            <FrameLayout
+                android:id="@+id/profile_edit_photo"
+                android:layout_width="96dp"
+                android:layout_height="96dp"
+                android:layout_gravity="center_horizontal"
+                android:clickable="true"
+                android:contentDescription="프로필 사진 변경"
+                android:focusable="true">
+
+                <FrameLayout
+                    android:layout_width="88dp"
+                    android:layout_height="88dp"
+                    android:layout_gravity="center"
+                    android:background="@drawable/bg_profile_avatar">
+
+                    <ImageView
+                        android:id="@+id/iv_profile_edit_default"
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:layout_gravity="center"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_user_round"
+                        app:tint="@color/text_secondary" />
+
+                    <com.google.android.material.imageview.ShapeableImageView
+                        android:id="@+id/iv_profile_edit_photo"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:importantForAccessibility="no"
+                        android:scaleType="centerCrop"
+                        android:visibility="gone"
+                        app:shapeAppearanceOverlay="@style/ProfilePhotoCircle" />
+                </FrameLayout>
+
+                <ImageView
+                    android:layout_width="28dp"
+                    android:layout_height="28dp"
+                    android:layout_gravity="bottom|end"
+                    android:background="@drawable/bg_profile_edit_badge"
+                    android:importantForAccessibility="no"
+                    android:padding="6dp"
+                    android:src="@drawable/ic_pencil"
+                    app:tint="@color/text_primary" />
+            </FrameLayout>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:gravity="center"
+                android:text="사진을 눌러 바꿀 수 있어요"
+                android:textColor="@color/text_secondary"
+                android:textSize="11sp" />
+
+            <!-- 닉네임 -->
+            <TextView
+                style="@style/RegisterLabel"
+                android:layout_marginTop="40dp"
+                android:text="닉네임" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <EditText
+                    android:id="@+id/et_profile_edit_name"
+                    style="@style/RegisterInput"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:hint="2~10자"
+                    android:imeOptions="actionDone"
+                    android:maxLength="10" />
+
+                <TextView
+                    android:id="@+id/btn_profile_edit_check"
+                    android:layout_width="104dp"
+                    android:layout_height="52dp"
+                    android:layout_marginStart="10dp"
+                    android:background="@drawable/bg_register_input"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:text="중복 확인"
+                    android:textColor="@color/text_primary"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tv_profile_edit_name_state"
+                style="@style/RegisterHelp"
+                android:text="2~10자로 정해 주세요." />
+
+            <!-- 한줄소개 -->
+            <TextView
+                style="@style/RegisterLabel"
+                android:layout_marginTop="28dp"
+                android:text="한줄소개" />
+
+            <EditText
+                android:id="@+id/et_profile_edit_description"
+                style="@style/RegisterInput"
+                android:layout_height="104dp"
+                android:gravity="top|start"
+                android:hint="폭신한 케이크와 작은 카페를 좋아해요 🍓"
+                android:imeOptions="actionDone"
+                android:inputType="textMultiLine"
+                android:maxLines="4"
+                android:paddingTop="15dp"
+                android:paddingBottom="12dp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/tv_profile_edit_description_help"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="50자 이내로 나를 소개해 주세요."
+                    android:textColor="@color/text_secondary"
+                    android:textSize="11sp" />
+
+                <TextView
+                    android:id="@+id/tv_profile_edit_description_count"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="0 / 50"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="11sp" />
+            </LinearLayout>
+
+            <!-- 친구 코드 (변경 불가) -->
+            <TextView
+                style="@style/RegisterLabel"
+                android:layout_marginTop="40dp"
+                android:text="친구 코드" />
+
+            <TextView
+                android:id="@+id/tv_profile_edit_friend_code"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:background="@drawable/bg_profile_edit_readonly"
+                android:gravity="center_vertical"
+                android:paddingStart="15dp"
+                android:paddingEnd="15dp"
+                android:textColor="@color/text_primary"
+                android:textIsSelectable="true"
+                android:textSize="13sp" />
+
+            <TextView
+                style="@style/RegisterHelp"
+                android:text="친구 코드는 변경할 수 없어요." />
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+
+    <TextView
+        android:id="@+id/btn_profile_edit_save"
+        style="@style/RegisterPrimaryButton"
+        android:layout_marginStart="22dp"
+        android:layout_marginTop="8dp"
+        android:layout_marginEnd="22dp"
+        android:layout_marginBottom="16dp"
+        android:text="변경 사항 저장하기" />
+</LinearLayout>
