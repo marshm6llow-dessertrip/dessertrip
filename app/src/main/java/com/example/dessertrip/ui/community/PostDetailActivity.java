@@ -237,17 +237,17 @@ public class PostDetailActivity extends AppCompatActivity {
                 postAuthorName = post.getAuthor_name();
                 updatePostMenuVisibility();
 
-                categoryId = post.getPost_category_id();
                 int serverCategoryId = post.getPost_category_id();
                 if (serverCategoryId != categoryId) {
                     categoryId = serverCategoryId;
                     setContentView(categoryId == CATEGORY_NOTE
                             ? R.layout.activity_post_tasting_note_detail
                             : R.layout.activity_post_detail);
-                    initViews(); // onCreate에서 findViewById 하던 뷰 초기화 코드를 메서드로 분리해 호출
+                    initViews();
                 }
                 setTextIfExists(R.id.tv_post_title, post.getPost_title());
                 setTextIfExists(R.id.tv_post_content, post.getPost_content());
+                setTextIfExists(R.id.tv_tasting_review, post.getPost_content());
 
                 // 게시글 제목 표시
                 String displayTitle = (post.getPost_title() != null && !post.getPost_title().isBlank())
@@ -258,8 +258,8 @@ public class PostDetailActivity extends AppCompatActivity {
                 TextView tvTastingMeta = findViewById(R.id.tv_tasting_meta);
                 if (tvTastingMeta != null) {
                     List<String> metaParts = new ArrayList<>();
-                    if (post.getCafe_name() != null && !post.getCafe_name().isBlank()) {
-                        metaParts.add(post.getCafe_name());
+                    if (post.getDessert_name() != null && !post.getDessert_name().isBlank()) {
+                        metaParts.add(post.getDessert_name());
                     }
                     if (post.getDessert_category_name() != null && !post.getDessert_category_name().isBlank()) {
                         metaParts.add(post.getDessert_category_name());
