@@ -28,6 +28,7 @@ import androidx.core.view.WindowInsetsCompat;
 import com.bumptech.glide.Glide;
 import com.example.dessertrip.BuildConfig;
 import com.example.dessertrip.R;
+import com.example.dessertrip.ui.cafe.CafeDetailSheet;
 import com.example.dessertrip.ui.collect.DessertApplication;
 import com.example.dessertrip.ui.collect.core.network.ApiCallback;
 import com.example.dessertrip.ui.collect.core.network.ApiError;
@@ -61,6 +62,7 @@ public class PostDetailActivity extends AppCompatActivity {
     private EditText etComment;
     private TextView btnSubmitComment;
     private LinearLayout layoutComments;
+    private CafeDetailSheet cafeDetailSheet;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -111,6 +113,53 @@ public class PostDetailActivity extends AppCompatActivity {
 
         if (btnSubmitComment != null) {
             btnSubmitComment.setOnClickListener(v -> submitComment());
+        }
+        View sheetView = findViewById(R.id.cafe_detail_sheet);
+        if (sheetView != null) {
+            cafeDetailSheet = new CafeDetailSheet(this, sheetView);
+        }
+        initViews();
+        loadMyProfile();
+    }
+    private void initViews() {
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
+            Insets bars = insets.getInsets(
+                    WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.ime()
+            );
+            v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+            return insets;
+        });
+
+        View btnMenu = findViewById(R.id.tv_menu);
+        if (btnMenu != null) {
+            btnMenu.setOnClickListener(v -> showMenu(v));
+            updatePostMenuVisibility();
+        }
+
+        ivLike = findViewById(R.id.iv_like);
+        tvLikeCount = findViewById(R.id.tv_like_count);
+        tvCommentCount = findViewById(R.id.tv_comment_count);
+        tvBookmarkBtn = findViewById(R.id.tv_bookmark);
+        etComment = findViewById(R.id.et_comment);
+        btnSubmitComment = findViewById(R.id.tv_comment_submit);
+        layoutComments = findViewById(R.id.layout_comments);
+
+        View btnBack = findViewById(R.id.tv_back);
+        if (btnBack != null) btnBack.setOnClickListener(v -> finish());
+
+        if (tvBookmarkBtn != null) {
+            tvBookmarkBtn.setOnClickListener(v -> onToggleBookmark());
+        }
+        if (ivLike != null) {
+            ivLike.setOnClickListener(v -> onTogglePostLike());
+        }
+        if (btnSubmitComment != null) {
+            btnSubmitComment.setOnClickListener(v -> submitComment());
+        }
+
+        View sheetView = findViewById(R.id.cafe_detail_sheet);
+        if (sheetView != null) {
+            cafeDetailSheet = new CafeDetailSheet(this, sheetView);
         }
     }
     private void loadMyProfile() {
@@ -188,11 +237,57 @@ public class PostDetailActivity extends AppCompatActivity {
                 postAuthorName = post.getAuthor_name();
                 updatePostMenuVisibility();
 
-                categoryId = post.getPost_category_id();
+                int serverCategoryId = post.getPost_category_id();
+                if (serverCategoryId != categoryId) {
+                    categoryId = serverCategoryId;
+                    setContentView(categoryId == CATEGORY_NOTE
+                            ? R.layout.activity_post_tasting_note_detail
+                            : R.layout.activity_post_detail);
+                    initViews();
+                }
                 setTextIfExists(R.id.tv_post_title, post.getPost_title());
                 setTextIfExists(R.id.tv_post_content, post.getPost_content());
-                setTextIfExists(R.id.tv_dessert_name, post.getPost_title());
                 setTextIfExists(R.id.tv_tasting_review, post.getPost_content());
+
+                // 게시글 제목 표시
+                String displayTitle = (post.getPost_title() != null && !post.getPost_title().isBlank())
+                        ? post.getPost_title()
+                        : post.getDessert_name();
+                setTextIfExists(R.id.tv_dessert_name, displayTitle);
+                // 카페 이름(있을 때만) · 카테고리 표시
+                TextView tvTastingMeta = findViewById(R.id.tv_tasting_meta);
+                if (tvTastingMeta != null) {
+                    List<String> metaParts = new ArrayList<>();
+                    if (post.getDessert_name() != null && !post.getDessert_name().isBlank()) {
+                        metaParts.add(post.getDessert_name());
+                    }
+                    if (post.getDessert_category_name() != null && !post.getDessert_category_name().isBlank()) {
+                        metaParts.add(post.getDessert_category_name());
+                    }
+                    if (post.getVisit_date() != null && !post.getVisit_date().isBlank()) {
+                        metaParts.add(post.getVisit_date() + " 방문");
+                    }
+                    if (!metaParts.isEmpty()) {
+                        tvTastingMeta.setText(String.join(" · ", metaParts));
+                        tvTastingMeta.setVisibility(View.VISIBLE);
+                    } else {
+                        tvTastingMeta.setVisibility(View.GONE);
+                    }
+                }
+                TextView btnStore = findViewById(R.id.tv_store_info);
+                if (btnStore != null) {
+                    if (post.getCafe_name() != null && !post.getCafe_name().isBlank() && cafeDetailSheet != null) {
+                        btnStore.setText(post.getCafe_name() + " 정보 보기  →");
+                        btnStore.setVisibility(View.VISIBLE);
+                        btnStore.setOnClickListener(v -> {
+                            double lat = post.getCafe_latitude() != null ? post.getCafe_latitude() : 0.0;
+                            double lng = post.getCafe_longitude() != null ? post.getCafe_longitude() : 0.0;
+                            cafeDetailSheet.showServerCafe(post.getCafe_name(), post.getCafe_address(), lat, lng);
+                        });
+                    } else {
+                        btnStore.setVisibility(View.GONE);
+                    }
+                }
 
                 setTextIfExists(R.id.tv_author_nickname, post.getAuthor_name());
                 setTextIfExists(R.id.tv_post_date, post.getCreated_at());

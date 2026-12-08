@@ -34,6 +34,9 @@ public class PostListResponse {
         @JsonProperty("post_id")
         private Integer postId;
 
+        @JsonProperty("post_category_id")
+        private final Integer postCategoryId;
+
         @JsonProperty("post_title")
         private String postTitle;
 
@@ -51,9 +54,17 @@ public class PostListResponse {
         @JsonProperty("created_at")
         private LocalDateTime createdAt;
 
-        public PostSummary(Integer postId, String postTitle, AuthorInfo author, String thumbnailUrl,
-                           long likeCount, long commentCount, LocalDateTime createdAt) {
+
+        public PostSummary(Integer postId,
+                           Integer postCategoryId,
+                           String postTitle,
+                           AuthorInfo author,
+                           String thumbnailUrl,
+                           long likeCount,
+                           long commentCount,
+                           LocalDateTime createdAt) {
             this.postId = postId;
+            this.postCategoryId = postCategoryId;
             this.postTitle = postTitle;
             this.author = author;
             this.thumbnailUrl = thumbnailUrl;
@@ -63,6 +74,7 @@ public class PostListResponse {
         }
 
         public Integer getPostId() { return postId; }
+        public Integer getPostCategoryId() { return postCategoryId; }
         public String getPostTitle() { return postTitle; }
         public AuthorInfo getAuthor() { return author; }
         public String getThumbnailUrl() { return thumbnailUrl; }
