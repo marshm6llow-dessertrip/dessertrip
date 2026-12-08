@@ -1,0 +1,166 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 디저트 여권 앨범 장식: 양쪽 페이지, 가운데 제본선, 안쪽 테두리, 도장 4개 (담당: 배시온)
+     스티커는 이 위의 layout_dessert_plate 에 코드로 올라간다. 장식은 터치를 받지 않는다. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:importantForAccessibility="noHideDescendants">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_margin="3dp"
+        android:orientation="horizontal">
+
+        <View
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="@drawable/bg_plate_page_left" />
+
+        <View
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="@drawable/bg_plate_page_right" />
+    </LinearLayout>
+
+    <com.example.dessertrip.ui.archive.plate.DashedLineView
+        android:layout_width="2dp"
+        android:layout_height="match_parent"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginTop="5dp"
+        android:layout_marginBottom="5dp"
+        app:dashColor="@color/album_binding" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_margin="4dp"
+        android:background="@drawable/bg_plate_album_inner" />
+
+    <!-- DESSERT CLUB 도장: 테두리는 Figma 이미지(이미 9도 기울어 있음), 글자만 같은 각도로 얹는다 -->
+    <FrameLayout
+        android:layout_width="112dp"
+        android:layout_height="104dp"
+        android:layout_gravity="start|top"
+        android:layout_marginStart="1dp"
+        android:layout_marginTop="88dp"
+        android:background="@drawable/stamp_dessert_club">
+
+        <FrameLayout
+            android:layout_width="99dp"
+            android:layout_height="90dp"
+            android:layout_gravity="center"
+            android:rotation="9">
+
+            <TextView
+                style="@style/PlateStampText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="top"
+                android:layout_marginTop="13dp"
+                android:text="DESSERT CLUB"
+                android:textColor="@color/stamp_brown"
+                android:textSize="8sp" />
+
+            <TextView
+                style="@style/PlateStampText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="bottom"
+                android:layout_marginBottom="8dp"
+                android:text="COLLECTED"
+                android:textColor="@color/stamp_brown"
+                android:textSize="9sp" />
+        </FrameLayout>
+    </FrameLayout>
+    <FrameLayout
+        android:layout_width="113dp"
+        android:layout_height="87dp"
+        android:layout_gravity="end|top"
+        android:layout_marginEnd="35dp"
+        android:layout_marginTop="96dp"
+        android:rotation="8"
+        android:background="@drawable/bg_plate_stamp_rose">
+
+        <TextView
+            style="@style/PlateStampText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top"
+            android:layout_marginTop="6dp"
+            android:text="BAKED / SWEET"
+            android:textColor="@color/stamp_rose"
+            android:textSize="8sp" />
+
+        <TextView
+            style="@style/PlateStampText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom"
+            android:layout_marginBottom="6dp"
+            android:text="APPROVED"
+            android:textColor="@color/stamp_rose"
+            android:textSize="9sp" />
+    </FrameLayout>
+    <FrameLayout
+        android:layout_width="122dp"
+        android:layout_height="80dp"
+        android:layout_gravity="start|bottom"
+        android:layout_marginStart="21dp"
+        android:layout_marginBottom="44dp"
+        android:rotation="-12"
+        android:background="@drawable/bg_plate_stamp_blue">
+
+        <TextView
+            style="@style/PlateStampText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top"
+            android:layout_marginTop="6dp"
+            android:text="CAKE / LOVER"
+            android:textColor="@color/stamp_blue"
+            android:textSize="8sp" />
+
+        <TextView
+            style="@style/PlateStampText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom"
+            android:layout_marginBottom="6dp"
+            android:text="COLLECTED"
+            android:textColor="@color/stamp_blue"
+            android:textSize="9sp" />
+    </FrameLayout>
+    <FrameLayout
+        android:layout_width="119dp"
+        android:layout_height="82dp"
+        android:layout_gravity="end|bottom"
+        android:layout_marginEnd="36dp"
+        android:layout_marginBottom="12dp"
+        android:rotation="9"
+        android:background="@drawable/bg_plate_stamp_plum">
+
+        <TextView
+            style="@style/PlateStampText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top"
+            android:layout_marginTop="6dp"
+            android:text="SWEET MOMENT"
+            android:textColor="@color/stamp_plum"
+            android:textSize="8sp" />
+
+        <TextView
+            style="@style/PlateStampText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom"
+            android:layout_marginBottom="6dp"
+            android:text="APPROVED"
+            android:textColor="@color/stamp_plum"
+            android:textSize="9sp" />
+    </FrameLayout>
+</FrameLayout>

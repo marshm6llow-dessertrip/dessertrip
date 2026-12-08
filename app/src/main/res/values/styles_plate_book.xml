@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 플레이트 화면 글자 스타일 (담당: 배시온) -->
+<resources>
+    <!-- 앨범 도장 글자 -->
+    <style name="PlateStampText">
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:gravity">center</item>
+        <item name="android:letterSpacing">0.04</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
+
+    <!-- 탑승권 머리글 (BOARDING PASS, CLASS / TITLE ...) -->
+    <style name="PlateTicketLabel">
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textColor">@color/plate_ink</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
+
+    <!-- MY / Present 탭 -->
+    <style name="PlateTab">
+        <item name="android:layout_width">72dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:textSize">11sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/plate_ink</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
+</resources>

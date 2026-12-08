@@ -47,6 +47,11 @@ public class FriendPlateActivity extends AppCompatActivity {
     private Call<PublicPlateDto> plateCall;
 
     private String friendNickname = "";
+    // 앨범 탭: false = MY(친구가 만든 스티커), true = Present(친구가 선물받은 스티커) (담당: 배시온)
+    private boolean presentTab = false;
+    // 휴대폰을 흔들면 스티커가 자기 페이지 안에서 흔들린다
+    private com.example.dessertrip.ui.archive.plate.StickerShaker shaker;
+    private final java.util.Random shakeRandom = new java.util.Random();
     private boolean plateLoaded = false;
 
     @Override
@@ -77,6 +82,15 @@ public class FriendPlateActivity extends AppCompatActivity {
         );
 
         dessertPlate = findViewById(R.id.layout_dessert_plate);
+
+        // MY / Present 탭 (Figma "(공개)내 디저트 플레이트 - 보이는 형태")
+        findViewById(R.id.tab_plate_my).setOnClickListener(v -> selectBookTab(false));
+        findViewById(R.id.tab_plate_present).setOnClickListener(v -> selectBookTab(true));
+        styleBookTabs();
+        shaker = new com.example.dessertrip.ui.archive.plate.StickerShaker(this, () -> {
+            removeStickerLabel();
+            com.example.dessertrip.ui.archive.plate.StickerShaker.shakeStickers(dessertPlate, shakeRandom);
+        });
 
         dessertPlate.setOnClickListener(v ->
                 removeStickerLabel());
@@ -157,7 +171,13 @@ public class FriendPlateActivity extends AppCompatActivity {
 
         int plateWidth = dessertPlate.getWidth();
         int plateHeight = dessertPlate.getHeight();
-        int count = dessertStickers.size();
+
+        // 지금 탭(MY / Present)의 스티커만
+        List<PublicPlateDto.StickerItem> shown = new ArrayList<>();
+        for (PublicPlateDto.StickerItem s : dessertStickers) {
+            if (s.isGifted() == presentTab) shown.add(s);
+        }
+        int count = shown.size();
 
         if (plateWidth <= 0 || plateHeight <= 0) {
             return;
@@ -167,7 +187,7 @@ public class FriendPlateActivity extends AppCompatActivity {
         if (count == 0) {
 
             TextView empty = new TextView(this);
-            empty.setText("접시 위에 스티커가 없어요.");
+            empty.setText(presentTab ? "앨범에 붙인 선물 스티커가 없어요." : "앨범에 붙인 스티커가 없어요.");
             empty.setTextSize(13);
             empty.setTextColor(
                     ContextCompat.getColor(
@@ -190,15 +210,17 @@ public class FriendPlateActivity extends AppCompatActivity {
         int diameter = Math.min(plateWidth, plateHeight);
 
         int imageSize = Math.max(1, (int) (
-                diameter * Math.min(0.28, 0.95 / Math.sqrt(count))
+                diameter * Math.min(0.36, 1.1 / Math.sqrt(count))
         ));
 
-        for (PublicPlateDto.StickerItem sticker : dessertStickers) {
+        for (PublicPlateDto.StickerItem sticker : shown) {
 
             ImageView image = new ImageView(this);
 
             image.setContentDescription(sticker.stickerName);
             image.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            image.setRotation(tilt(sticker.stickerId));   // 앨범에 붙인 듯 살짝 기울이기
+            image.setTag(tilt(sticker.stickerId));        // 흔든 뒤 돌아올 기울기 (StickerShaker)
 
             Glide.with(this)
                     .load(sticker.stickerImgUrl)
@@ -215,11 +237,15 @@ public class FriendPlateActivity extends AppCompatActivity {
             float x = (float) (sticker.positionX * plateWidth);
             float y = (float) (sticker.positionY * plateHeight);
 
+            // 스티커 중심이 있는 페이지(왼쪽 / 오른쪽) 안에 들어오게 한다 (가운데 제본선에 걸치지 않게)
+            float half = plateWidth / 2f;
+            int pageMin = x < half ? 0 : Math.round(half);
+            int pageMax = (x < half ? Math.round(half) : plateWidth) - imageSize;
             params.leftMargin = Math.max(
-                    0,
+                    pageMin,
                     Math.min(
                             Math.round(x - imageSize / 2f),
-                            plateWidth - imageSize
+                            Math.max(pageMin, pageMax)
                     )
             );
 
@@ -271,8 +297,8 @@ public class FriendPlateActivity extends AppCompatActivity {
                 verticalPadding
         );
 
-        label.setBackgroundResource(R.drawable.bg_friend_input);
-        label.setTextSize(14);
+        label.setBackgroundResource(R.drawable.bg_plate_bubble);
+        label.setTextSize(12);
 
         if (sticker.isGifted()) {
 
@@ -280,7 +306,7 @@ public class FriendPlateActivity extends AppCompatActivity {
 
             label.setTextColor(
                     ContextCompat.getColor(
-                            this, R.color.text_secondary
+                            this, R.color.plate_sub
                     )
             );
 
@@ -290,7 +316,7 @@ public class FriendPlateActivity extends AppCompatActivity {
 
             label.setTextColor(
                     ContextCompat.getColor(
-                            this, R.color.text_primary
+                            this, R.color.plate_ink
                     )
             );
 
@@ -508,7 +534,7 @@ public class FriendPlateActivity extends AppCompatActivity {
                 ? data.plate.stickers.size()
                 : 0;
 
-        tvTotalCount.setText(placedCount + "개");
+        tvTotalCount.setText(placedCount + "개 수집");
     }
 
     // 7. 카테고리별 수집 개수 표시
@@ -554,6 +580,18 @@ public class FriendPlateActivity extends AppCompatActivity {
     }
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        if (shaker != null) shaker.start();
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        if (shaker != null) shaker.stop();
+    }
+
+    @Override
     protected void onDestroy() {
 
         if (plateCall != null) {
@@ -565,5 +603,33 @@ public class FriendPlateActivity extends AppCompatActivity {
         }
 
         super.onDestroy();
+    }
+
+    /** MY / Present 탭 전환 */
+    private void selectBookTab(boolean present) {
+        if (presentTab == present) return;
+        presentTab = present;
+        styleBookTabs();
+        renderDessertStickers();
+    }
+
+    /** 고른 탭이 더 높게 올라온다 (Figma: 고른 탭 26dp, 다른 탭 22dp, 색은 같음) */
+    private void styleBookTabs() {
+        styleBookTab(findViewById(R.id.tab_plate_my), !presentTab);
+        styleBookTab(findViewById(R.id.tab_plate_present), presentTab);
+    }
+
+    private void styleBookTab(TextView tab, boolean on) {
+        tab.setBackgroundResource(R.drawable.bg_plate_tab);
+        tab.setPadding(0, dp(on ? 2 : 0), 0, 0);
+        tab.setTextColor(ContextCompat.getColor(this, R.color.plate_ink));
+        android.view.ViewGroup.LayoutParams lp = tab.getLayoutParams();
+        lp.height = dp(on ? 26 : 22);
+        tab.setLayoutParams(lp);
+    }
+
+    /** 스티커마다 정해진 기울기 (-8° ~ 8°) */
+    private static float tilt(long stickerId) {
+        return (float) ((((stickerId * 37) % 17) + 17) % 17 - 8);
     }
 }

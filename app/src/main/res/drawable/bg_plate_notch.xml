@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 탑승권 절취 홈: 화면 배경색 원을 카드 가장자리에 반쯤 걸쳐 둔다 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
+    <solid android:color="@color/background" />
+</shape>

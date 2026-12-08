@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 플레이트 화면(탑승권 카드 + 디저트 여권 앨범) 색. Figma "(공개)내 디저트 플레이트 - 보이는 형태" (담당: 배시온) -->
+<resources>
+    <color name="plate_ink">#3C3028</color>
+    <color name="plate_sub">#756658</color>
+    <color name="plate_accent">#A64E58</color>
+    <color name="plate_ticket_header">#E8D9BA</color>
+    <color name="plate_ticket_line">#756658</color>
+    <color name="plate_code_bg">#F4E5DF</color>
+    <color name="plate_code_stroke">#D7B6AD</color>
+    <color name="plate_photo_stroke">#D4C6AC</color>
+    <color name="plate_track">#DED5C2</color>
+    <color name="plate_bubble_bg">#FFFCF7</color>
+    <color name="plate_bubble_stroke">#D4C6AE</color>
+
+    <color name="album_frame">#61696C</color>
+    <color name="album_base">#F0F0E6</color>
+    <color name="album_page_left">#F4F3EA</color>
+    <color name="album_page_right">#EAECE3</color>
+    <color name="album_binding">#BABBB0</color>
+    <color name="album_inner_line">#BFC2B8</color>
+
+    <color name="stamp_brown">#8D7868</color>
+    <color name="stamp_rose">#9D6C66</color>
+    <color name="stamp_blue">#596C77</color>
+    <color name="stamp_plum">#9A6876</color>
+</resources>

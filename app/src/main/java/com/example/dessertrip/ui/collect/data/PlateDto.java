@@ -8,6 +8,8 @@ public class PlateDto {
     public String nickname = "";
     public String friendCode = "";
     public String bio = "";
+    /** 프로필 사진 주소 (없으면 null) */
+    public String profileImgUrl;
     public int level = 1;
     public String levelTitle = "";
     public int collectedCount;

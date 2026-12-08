@@ -126,7 +126,7 @@ public class DessertRepository {
 
     private static PlateDto toPlate(ProfileDto profile, StatsDto stats) {
         PlateDto p = new PlateDto();
-        if (profile != null) { p.nickname = profile.userName; p.friendCode = profile.userFriendCode; p.bio = profile.userDescription; }
+        if (profile != null) { p.nickname = profile.userName; p.friendCode = profile.userFriendCode; p.bio = profile.userDescription; p.profileImgUrl = profile.profileImgUrl; }
         if (stats != null) {
             p.level = stats.userLevel;
             p.levelTitle = stats.userTitle;

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 앨범 위 MY / Present 탭 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/plate_ticket_header" />
+    <stroke android:width="0.8dp" android:color="@color/plate_photo_stroke" />
+    <corners android:topLeftRadius="9dp" android:topRightRadius="9dp" />
+</shape>

@@ -39,6 +39,7 @@ import java.util.Random;
  *  - 팀 코드: 프로필·레벨 표시(bindPlateData), 접시 위 무작위 배치(renderDessertStickers), 스티커 말풍선(showStickerLabel)
  *  - 우리 코드: 서버 데이터(PlateViewModel), 스티커 선택 대화상자(PlatePicker), 말풍선을 "삭제하기"로 사용,
  *    디저트 종류별 보기(칩), 많이 기록한 카테고리 3개 정렬(ArchiveHeader.topCategoryLabels)
+ *  - 화면 모양: Figma "(공개)내 디저트 플레이트 - 보이는 형태" (탑승권 카드 + 디저트 여권 앨범, MY / Present 탭) (담당: 배시온)
  */
 public class PlateFragment extends Fragment {
     private FragmentPlateBinding b;
@@ -49,6 +50,10 @@ public class PlateFragment extends Fragment {
     private final Random random = new Random();
     private View activeStickerLabel;
     private ImageView selectedStickerImage;
+    // 앨범 탭: false = MY(내가 만든 스티커), true = Present(선물받은 스티커)
+    private boolean presentTab;
+    // 휴대폰을 흔들면 스티커가 자기 페이지 안에서 흔들린다
+    private StickerShaker shaker;
 
     @Nullable @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle state) {
@@ -82,6 +87,16 @@ public class PlateFragment extends Fragment {
         dessertPlate = b.layoutDessertPlate;
 
         b.backButton.setOnClickListener(v -> getParentFragmentManager().popBackStack());
+        // "수집된 디저트 도감 >" → 도감으로 돌아가기 (기존 돌아가기 버튼 대신)
+        b.plateBookHeader.setOnClickListener(v -> getParentFragmentManager().popBackStack());
+        b.tabPlateMy.setOnClickListener(v -> selectBookTab(false));
+        b.tabPlatePresent.setOnClickListener(v -> selectBookTab(true));
+        styleBookTabs();
+        shaker = new StickerShaker(requireContext(), () -> {
+            if (dessertPlate == null) return;
+            removeStickerLabel();
+            StickerShaker.shakeStickers(dessertPlate, random);
+        });
         b.retryButton.setOnClickListener(v -> vm.load());
         b.addStickerButton.setOnClickListener(v -> pickerDialog = PlatePicker.show(this, vm));
         dessertPlate.setOnClickListener(v -> removeStickerLabel());
@@ -94,7 +109,7 @@ public class PlateFragment extends Fragment {
         vm.error.observe(getViewLifecycleOwner(), e -> updateState());
         vm.plate.observe(getViewLifecycleOwner(), this::bindPlateData);
         vm.placed.observe(getViewLifecycleOwner(), list -> {
-            b.tvTotalCount.setText((list == null ? 0 : list.size()) + "개");
+            b.tvTotalCount.setText((list == null ? 0 : list.size()) + "개 수집");
             renderChips();
             dessertPlate.post(this::renderDessertStickers);
         });
@@ -125,6 +140,9 @@ public class PlateFragment extends Fragment {
         boolean hasBio = plate.bio != null && !plate.bio.isEmpty();
         b.tvFriendBio.setVisibility(hasBio ? View.VISIBLE : View.GONE);
         if (hasBio) b.tvFriendBio.setText(plate.bio);
+        Glide.with(this).load(plate.profileImgUrl)
+                .placeholder(R.drawable.profile_sample).error(R.drawable.profile_sample)
+                .fallback(R.drawable.profile_sample).centerCrop().into(b.ivFriendProfile);
 
         // 레벨 데이터
         b.tvFriendLevel.setText("Lv. " + plate.level + " · " + plate.levelTitle);
@@ -167,7 +185,10 @@ public class PlateFragment extends Fragment {
         List<PlateViewModel.Placed> stickers = new ArrayList<>();
         String selected = vm.category.getValue();
         List<PlateViewModel.Placed> all = vm.placed.getValue();
-        if (all != null) for (PlateViewModel.Placed p : all) if (selected == null || selected.equals(p.category)) stickers.add(p);
+        if (all != null) for (PlateViewModel.Placed p : all) {
+            if (p.gift != presentTab) continue;                          // MY / Present 탭
+            if (selected == null || selected.equals(p.category)) stickers.add(p);
+        }
 
         int plateWidth = dessertPlate.getWidth();
         int plateHeight = dessertPlate.getHeight();
@@ -178,7 +199,8 @@ public class PlateFragment extends Fragment {
         }
         if (count == 0) {   // (우리 코드) 비어 있을 때 안내 문구
             TextView empty = new TextView(requireContext());
-            empty.setText(selected == null ? "접시 위에 스티커를 올려보세요" : "이 종류의 스티커가 접시에 없어요");
+            empty.setText(selected != null ? "이 종류의 스티커가 앨범에 없어요"
+                    : presentTab ? "앨범에 붙인 선물 스티커가 없어요" : "앨범에 스티커를 붙여 보세요");
             empty.setTextColor(ContextCompat.getColor(requireContext(), R.color.text_secondary));
             empty.setTextSize(13);
             dessertPlate.addView(empty, new FrameLayout.LayoutParams(
@@ -188,14 +210,12 @@ public class PlateFragment extends Fragment {
 
         int diameter = Math.min(plateWidth, plateHeight);
 
-        float centerX = plateWidth / 2f;
-        float centerY = plateHeight / 2f;
-
-        float radius = diameter * 0.56f;
-
-        int imageSize = Math.max(1, (int) (
-                diameter * Math.min(0.28, 0.95 / Math.sqrt(count))
-        ));
+        // 앨범 페이지(왼쪽 / 오른쪽 번갈아) 안에 무작위로 겹치지 않게 놓는다 (원래는 둥근 접시 안)
+        int edge = dp(6);
+        float pageWidth = plateWidth / 2f;
+        int imageSize = Math.max(1, Math.min((int) (pageWidth - 2 * edge), (int) (
+                diameter * Math.min(0.36, 1.1 / Math.sqrt(count))
+        )));
 
         List<float[]> positions = new ArrayList<>();
 
@@ -204,28 +224,18 @@ public class PlateFragment extends Fragment {
 
             positions.clear();
 
-            float availableRadius =
-                    radius - imageSize * 0.71f;
-
             float minDistance = imageSize * 0.8f;
+            float spanX = Math.max(0, pageWidth - imageSize - 2f * edge);
+            float spanY = Math.max(0, plateHeight - imageSize - 2f * edge);
 
             for (int i = 0; i < count; i++) {
 
+                float pageLeft = (i % 2 == 0) ? 0 : pageWidth;   // 짝수 번째는 왼쪽, 홀수 번째는 오른쪽 페이지
+
                 for (int attempt = 0; attempt < 500; attempt++) {
 
-                    float x = centerX
-                            + (random.nextFloat() * 2 - 1)
-                            * availableRadius;
-
-                    float y = centerY
-                            + (random.nextFloat() * 2 - 1)
-                            * availableRadius;
-
-                    // 접시 내부인지 확인
-                    if (Math.hypot(x - centerX, y - centerY)
-                            > availableRadius) {
-                        continue;
-                    }
+                    float x = pageLeft + edge + imageSize / 2f + random.nextFloat() * spanX;
+                    float y = edge + imageSize / 2f + random.nextFloat() * spanY;
 
                     boolean overlapping = false;
 
@@ -273,6 +283,8 @@ public class PlateFragment extends Fragment {
             Glide.with(this).load(sticker.imageUrl).into(image);
             image.setContentDescription(sticker.name);
             image.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            image.setRotation(tilt(sticker.stickerId));   // 앨범에 붙인 듯 살짝 기울이기
+            image.setTag(tilt(sticker.stickerId));        // 흔든 뒤 돌아올 기울기 (StickerShaker)
 
             FrameLayout.LayoutParams params =
                     new FrameLayout.LayoutParams(
@@ -330,26 +342,26 @@ public class PlateFragment extends Fragment {
                 verticalPadding
         );
 
-        label.setBackgroundResource(R.drawable.bg_friend_input);
-        label.setTextSize(14);
+        label.setBackgroundResource(R.drawable.bg_plate_bubble);
+        label.setTextSize(12);
 
         if (sticker.gift) {
 
-            label.setText("선물받은 스티커 · 삭제하기");
+            label.setText("선물받은 스티커에요 · 떼기");
 
             label.setTextColor(
                     ContextCompat.getColor(
-                            requireContext(), R.color.text_secondary
+                            requireContext(), R.color.plate_sub
                     )
             );
 
         } else {
 
-            label.setText("삭제하기");
+            label.setText("앨범에서 떼기");
 
             label.setTextColor(
                     ContextCompat.getColor(
-                            requireContext(), R.color.text_primary
+                            requireContext(), R.color.plate_ink
                     )
             );
 
@@ -407,10 +419,49 @@ public class PlateFragment extends Fragment {
         selectedStickerImage = null;
     }
 
+    /** MY / Present 탭 전환 */
+    private void selectBookTab(boolean present) {
+        if (presentTab == present) return;
+        presentTab = present;
+        styleBookTabs();
+        removeStickerLabel();
+        if (dessertPlate != null) dessertPlate.post(this::renderDessertStickers);
+    }
+
+    /** 고른 탭이 더 높게 올라온다 (Figma: 고른 탭 26dp, 다른 탭 22dp, 색은 같음) */
+    private void styleBookTabs() {
+        styleBookTab(b.tabPlateMy, !presentTab);
+        styleBookTab(b.tabPlatePresent, presentTab);
+    }
+
+    private void styleBookTab(TextView tab, boolean on) {
+        tab.setBackgroundResource(R.drawable.bg_plate_tab);
+        tab.setPadding(0, dp(on ? 2 : 0), 0, 0);
+        tab.setTextColor(ContextCompat.getColor(requireContext(), R.color.plate_ink));
+        ViewGroup.LayoutParams lp = tab.getLayoutParams();
+        lp.height = dp(on ? 26 : 22);
+        tab.setLayoutParams(lp);
+    }
+
+    /** 스티커마다 정해진 기울기 (-8° ~ 8°). 다시 그려도 같은 스티커는 같은 각도 */
+    private static float tilt(long stickerId) {
+        return (float) ((((stickerId * 37) % 17) + 17) % 17 - 8);
+    }
+
     private int dp(float value) {
         return Math.round(
                 value * getResources().getDisplayMetrics().density
         );
+    }
+
+    @Override public void onResume() {
+        super.onResume();
+        if (shaker != null) shaker.start();
+    }
+
+    @Override public void onPause() {
+        super.onPause();
+        if (shaker != null) shaker.stop();
     }
 
     @Override public void onDestroyView() {
@@ -418,6 +469,7 @@ public class PlateFragment extends Fragment {
         if (pickerDialog != null) { pickerDialog.dismiss(); pickerDialog = null; }
         activeStickerLabel = null;
         selectedStickerImage = null;
+        if (shaker != null) { shaker.stop(); shaker = null; }
         dessertPlate = null;
         b = null;
     }

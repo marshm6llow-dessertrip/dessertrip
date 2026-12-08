@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 플레이트 화면 점선 (탑승권 절취선, 앨범 제본선) -->
+    <declare-styleable name="DashedLineView">
+        <attr name="dashColor" format="color" />
+        <attr name="dashLength" format="dimension" />
+        <attr name="dashGap" format="dimension" />
+        <attr name="dashThickness" format="dimension" />
+    </declare-styleable>
+</resources>

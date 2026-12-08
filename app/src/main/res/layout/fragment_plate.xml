@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 플레이트 화면. 뼈대는 팀의 activity_friend_plate.xml(프로필·레벨·접시)이고,
-     접시 아래의 "스티커 추가"·"돌아가기" 버튼과 로딩/오류 표시만 우리가 붙였다. -->
+<!-- 내 디저트 플레이트. Figma "(공개)내 디저트 플레이트 - 보이는 형태" 디자인 (담당: 배시온)
+     탑승권 카드(프로필·레벨) + 디저트 여권 앨범(MY / Present 탭). 칩·스티커 추가는 기존 기능 그대로. -->
 <FrameLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -18,176 +18,302 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:clipChildren="false"
             android:orientation="vertical"
-            android:paddingStart="@dimen/screen_padding"
-            android:paddingEnd="@dimen/screen_padding"
-            android:paddingTop="@dimen/screen_padding"
+            android:paddingStart="22dp"
+            android:paddingEnd="22dp"
+            android:paddingTop="@dimen/space_s"
             android:paddingBottom="40dp">
 
-            <!-- 친구 프로필 -->
+            <!-- ===== 디저트 탑승권 카드 (Figma "디저트 탑승권") =====
+                 절취 홈(양쪽 반원)이 카드 밖으로 나오도록 clipChildren=false -->
             <LinearLayout
+                android:id="@+id/plate_ticket"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical">
+                android:layout_marginTop="10dp"
+                android:background="@drawable/bg_plate_ticket"
+                android:clipChildren="false"
+                android:elevation="3dp"
+                android:orientation="vertical">
 
-                <com.google.android.material.imageview.ShapeableImageView
-                    android:id="@+id/iv_friend_profile"
-                    android:layout_width="80dp"
-                    android:layout_height="80dp"
-                    android:scaleType="centerCrop"
-                    android:padding="0dp"
-                    android:src="@drawable/profile_sample"
-                    android:contentDescription="친구 프로필 사진"
-                    app:shapeAppearanceOverlay="@style/FriendProfileCircle" />
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:layout_marginStart="14dp"
-                    android:orientation="vertical">
+                <!-- 탑승권 머리글 -->
+                <FrameLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="30dp"
+                    android:background="@drawable/bg_plate_ticket_header">
 
                     <TextView
-                        android:id="@+id/tv_plate_title"
-                        style="@style/Text.Title"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        tools:text="딸기시루의 디저트 플레이트"
-                        android:textSize="20sp"
-                        android:maxLines="2" />
-
-                    <TextView
-                        android:id="@+id/tv_friend_code"
-                        style="@style/Text.Caption"
+                        style="@style/PlateTicketLabel"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:background="@drawable/bg_friend_code_outline"
-                        android:paddingStart="@dimen/space_s"
-                        android:paddingEnd="@dimen/space_s"
-                        android:paddingTop="3dp"
-                        android:paddingBottom="3dp"
-                        tools:text="친구 코드 : #41237802"
-                        android:textColor="@color/primary"
-                        android:layout_marginTop="9dp" />
+                        android:layout_gravity="start|center_vertical"
+                        android:layout_marginStart="14dp"
+                        android:text="BOARDING PASS"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+
+                    <com.example.dessertrip.ui.archive.plate.DashedLineView
+                        android:layout_width="2dp"
+                        android:layout_height="match_parent"
+                        android:layout_gravity="end"
+                        android:layout_marginEnd="147dp"
+                        app:dashColor="@color/plate_ticket_line"
+                        app:dashGap="2dp"
+                        app:dashLength="3dp" />
 
                     <TextView
-                        android:id="@+id/tv_friend_bio"
-                        style="@style/Text.Body"
-                        android:layout_width="match_parent"
+                        style="@style/PlateTicketLabel"
+                        android:layout_width="147dp"
                         android:layout_height="wrap_content"
-                        tools:text="딸기 시루 나에게로. 🍓"
-                        android:layout_marginTop="@dimen/space_s" />
+                        android:layout_gravity="end|center_vertical"
+                        android:paddingStart="14dp"
+                        android:text="DESSERT EXPLORER"
+                        android:textSize="8sp" />
+                </FrameLayout>
 
-                </LinearLayout>
-            </LinearLayout>
-
-            <!-- 레벨 및 수집 현황 -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="42dp"
-                android:orientation="vertical"
-                android:background="@drawable/bg_friend_code_card"
-                android:padding="@dimen/screen_padding">
-
+                <!-- 내 프로필 -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
                     android:orientation="horizontal"
-                    android:gravity="center_vertical">
+                    android:paddingStart="16dp"
+                    android:paddingTop="22dp"
+                    android:paddingEnd="16dp"
+                    android:paddingBottom="18dp">
+
+                    <com.google.android.material.imageview.ShapeableImageView
+                        android:id="@+id/iv_friend_profile"
+                        android:layout_width="64dp"
+                        android:layout_height="64dp"
+                        android:contentDescription="프로필 사진"
+                        android:padding="0.5dp"
+                        android:scaleType="centerCrop"
+                        android:src="@drawable/profile_sample"
+                        app:shapeAppearanceOverlay="@style/FriendProfileCircle"
+                        app:strokeColor="@color/plate_photo_stroke"
+                        app:strokeWidth="1dp" />
 
                     <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
+                        android:layout_marginStart="18dp"
                         android:layout_weight="1"
                         android:orientation="vertical">
 
                         <TextView
-                            android:id="@+id/tv_friend_level"
-                            style="@style/Text.Body"
+                            android:id="@+id/tv_plate_title"
+                            style="@style/Text.Title"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            tools:text="Lv. 3 · 초보 탐험가"
-                            android:textColor="@color/primary"
-                            android:textSize="16sp" />
+                            android:maxLines="2"
+                            android:textColor="@color/plate_ink"
+                            android:textSize="19sp"
+                            android:textStyle="bold"
+                            tools:text="소은의 디저트 플레이트" />
 
                         <TextView
-                            android:id="@+id/tv_next_level"
+                            android:id="@+id/tv_friend_code"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:background="@drawable/bg_plate_code_chip"
+                            android:paddingStart="10dp"
+                            android:paddingTop="3dp"
+                            android:paddingEnd="10dp"
+                            android:paddingBottom="3dp"
+                            android:textColor="@color/plate_accent"
+                            android:textSize="10sp"
+                            android:textStyle="bold"
+                            tools:text="친구 코드 : #ab1234" />
+
+                        <TextView
+                            android:id="@+id/tv_friend_bio"
                             style="@style/Text.Body"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="10dp"
-                            tools:text="다음 레벨까지 15개 디저트 기록" />
-
+                            android:layout_marginTop="4dp"
+                            android:textColor="@color/plate_ink"
+                            android:textSize="11sp"
+                            tools:text="폭신한 케이크와 작은 카페를 좋아해요 🍓" />
                     </LinearLayout>
-
-                    <TextView
-                        android:id="@+id/tv_level_current"
-                        style="@style/Text.Title"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        tools:text="15"
-                        android:textColor="@color/primary"
-                        android:textSize="34sp" />
-
-                    <TextView
-                        android:id="@+id/tv_level_max"
-                        style="@style/Text.Caption"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        tools:text="/ 30" />
-
                 </LinearLayout>
 
-                <ProgressBar
-                    android:id="@+id/pb_friend_level"
-                    style="?android:attr/progressBarStyleHorizontal"
+                <!-- 절취선 + 양쪽 절취 홈 -->
+                <FrameLayout
                     android:layout_width="match_parent"
-                    android:layout_height="7dp"
-                    android:layout_marginTop="@dimen/space_m"
-                    tools:max="30"
-                    tools:progress="15"
-                    android:progressTint="@color/primary"
-                    android:progressBackgroundTint="#E7D2CE" />
+                    android:layout_height="14dp"
+                    android:clipChildren="false">
 
-                <!-- 가장 많이 기록한 카테고리 3개 (많은 순서대로 왼쪽부터. 도감 레벨 카드와 같은 규칙) -->
+                    <com.example.dessertrip.ui.archive.plate.DashedLineView
+                        android:layout_width="match_parent"
+                        android:layout_height="2dp"
+                        android:layout_gravity="center_vertical"
+                        android:layout_marginStart="10dp"
+                        android:layout_marginEnd="10dp"
+                        app:dashColor="@color/plate_ticket_line" />
+
+                    <View
+                        android:layout_width="14dp"
+                        android:layout_height="14dp"
+                        android:layout_gravity="start"
+                        android:layout_marginStart="-7dp"
+                        android:background="@drawable/bg_plate_notch" />
+
+                    <View
+                        android:layout_width="14dp"
+                        android:layout_height="14dp"
+                        android:layout_gravity="end"
+                        android:layout_marginEnd="-7dp"
+                        android:background="@drawable/bg_plate_notch" />
+                </FrameLayout>
+
+                <!-- 레벨(CLASS / TITLE)과 수집량(MILEAGE) -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:layout_marginTop="@dimen/space_m">
+                    android:orientation="vertical"
+                    android:paddingStart="18dp"
+                    android:paddingTop="8dp"
+                    android:paddingEnd="18dp"
+                    android:paddingBottom="16dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                style="@style/PlateTicketLabel"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="CLASS / TITLE"
+                                android:textColor="@color/plate_sub"
+                                android:textSize="8sp" />
+
+                            <TextView
+                                android:id="@+id/tv_friend_level"
+                                style="@style/Text.Body"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="10dp"
+                                android:fontFamily="sans-serif-medium"
+                                android:textColor="@color/plate_ink"
+                                android:textSize="14sp"
+                                tools:text="Lv. 5 · 달콤한 탐험가" />
+
+                            <TextView
+                                android:id="@+id/tv_next_level"
+                                style="@style/Text.Body"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="3dp"
+                                android:textColor="@color/plate_sub"
+                                android:textSize="11sp"
+                                tools:text="다음 레벨까지 6개 디저트 기록" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical">
+
+                            <TextView
+                                style="@style/PlateTicketLabel"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="MILEAGE"
+                                android:textColor="@color/plate_sub"
+                                android:textSize="8sp" />
+
+                            <LinearLayout
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:baselineAligned="true"
+                                android:orientation="horizontal">
+
+                                <TextView
+                                    android:id="@+id/tv_level_current"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:includeFontPadding="false"
+                                    android:textColor="@color/plate_accent"
+                                    android:textSize="35sp"
+                                    android:textStyle="bold"
+                                    tools:text="24" />
+
+                                <TextView
+                                    android:id="@+id/tv_level_max"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginStart="6dp"
+                                    android:textColor="@color/plate_sub"
+                                    android:textSize="11sp"
+                                    tools:text="/ 30" />
+                            </LinearLayout>
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <ProgressBar
+                        android:id="@+id/pb_friend_level"
+                        style="?android:attr/progressBarStyleHorizontal"
+                        android:layout_width="match_parent"
+                        android:layout_height="5dp"
+                        android:layout_marginTop="10dp"
+                        android:progressDrawable="@drawable/progress_plate_mileage"
+                        tools:max="30"
+                        tools:progress="24" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:orientation="horizontal">
 
                     <TextView
                         android:id="@+id/tv_top_category_1"
-                        style="@style/Text.Caption"
+                        style="@style/PlateTicketLabel"
                         android:layout_width="0dp"
-                        android:layout_weight="1"
                         android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:gravity="start"
+                        android:textColor="@color/plate_sub"
+                        android:textSize="10sp"
                         tools:text="케이크 3" />
 
                     <TextView
                         android:id="@+id/tv_top_category_2"
-                        style="@style/Text.Caption"
+                        style="@style/PlateTicketLabel"
                         android:layout_width="0dp"
-                        android:layout_weight="1"
                         android:layout_height="wrap_content"
+                        android:layout_weight="1"
                         android:gravity="center"
+                        android:textColor="@color/plate_sub"
+                        android:textSize="10sp"
                         tools:text="빵 7" />
 
                     <TextView
                         android:id="@+id/tv_top_category_3"
-                        style="@style/Text.Caption"
+                        style="@style/PlateTicketLabel"
                         android:layout_width="0dp"
-                        android:layout_weight="1"
                         android:layout_height="wrap_content"
+                        android:layout_weight="1"
                         android:gravity="end"
+                        android:textColor="@color/plate_sub"
+                        android:textSize="10sp"
                         tools:text="구움과자 2" />
-
+                    </LinearLayout>
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- (우리 기능) 디저트 종류별로 보기: 접시 위 스티커를 카테고리로 걸러 본다 -->
+            <!-- (기존 기능) 디저트 종류별로 보기 -->
             <include
                 android:id="@+id/chips"
                 layout="@layout/include_category_chips"
@@ -195,39 +321,99 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/space_m" />
 
-            <!-- 접시 제목 -->
-            <LinearLayout
+            <!-- ===== 수집된 디저트 도감 제목 + MY / Present 탭 ===== -->
+            <FrameLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="44dp"
-                android:orientation="horizontal"
-                android:gravity="center_vertical">
+                android:layout_marginTop="30dp">
 
-                <TextView
-                    style="@style/Text.Subtitle"
-                    android:layout_width="0dp"
-                    android:layout_weight="1"
-                    android:layout_height="wrap_content"
-                    android:text="접시 안에 쌓인 디저트" />
-
-                <TextView
-                    android:id="@+id/tv_total_count"
-                    style="@style/Text.Caption"
+                <LinearLayout
+                    android:id="@+id/plate_book_header"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    tools:text="15개 수집" />
+                    android:layout_gravity="start|top"
+                    android:orientation="vertical"
+                    android:paddingStart="20dp"
+                    android:paddingBottom="12dp">
 
-            </LinearLayout>
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
 
-            <!-- 둥근 디저트 접시 -->
+                        <TextView
+                            style="@style/Text.Subtitle"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="수집된 디저트 도감"
+                            android:textColor="@color/plate_ink"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
+
+                        <ImageView
+                            android:id="@+id/iv_plate_book_more"
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:layout_marginStart="6dp"
+                            android:contentDescription="도감으로 가기"
+                            android:src="@drawable/ic_chevron_right"
+                            app:tint="@color/plate_ink" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/tv_total_count"
+                        style="@style/Text.Caption"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textColor="@color/plate_sub"
+                        android:textSize="10sp"
+                        tools:text="24개 수집" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="end|bottom"
+                    android:layout_marginEnd="16dp"
+                    android:gravity="bottom"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/tab_plate_my"
+                        style="@style/PlateTab"
+                        android:layout_height="26dp"
+                        android:background="@drawable/bg_plate_tab"
+                        android:text="MY" />
+
+                    <TextView
+                        android:id="@+id/tab_plate_present"
+                        style="@style/PlateTab"
+                        android:layout_height="22dp"
+                        android:layout_marginStart="9dp"
+                        android:background="@drawable/bg_plate_tab"
+                        android:text="Present" />
+                </LinearLayout>
+            </FrameLayout>
+
+            <!-- ===== 디저트 여권 앨범 (장식은 include, 스티커는 layout_dessert_plate 에 코드로 배치) ===== -->
             <FrameLayout
-                android:id="@+id/layout_dessert_plate"
+                android:id="@+id/plate_album"
                 android:layout_width="match_parent"
                 android:layout_height="350dp"
-                android:layout_marginTop="@dimen/space_m"
-                android:background="@drawable/bg_dessert_plate" />
+                android:background="@drawable/bg_plate_album"
+                android:elevation="2dp">
 
-            <!-- ===== 여기부터 우리 기능 ===== -->
+                <include layout="@layout/include_plate_album_decor" />
+
+                <FrameLayout
+                    android:id="@+id/layout_dessert_plate"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:layout_margin="4dp" />
+            </FrameLayout>
+
+            <!-- (기존 기능) 스티커 추가 -->
             <TextView
                 android:id="@+id/addStickerButton"
                 style="@style/Text.Body"
@@ -245,17 +431,19 @@
                 android:paddingTop="10dp"
                 android:paddingEnd="14dp"
                 android:paddingBottom="10dp"
-                android:text="접시 안에 더 쌓아보세요"
+                android:text="앨범에 스티커 더 붙이기"
                 android:textColor="@color/primary"
                 android:textStyle="bold" />
 
+            <!-- 도감으로 돌아가기는 위 "수집된 디저트 도감 >" 제목이 대신한다 -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/backButton"
                 style="@style/Widget.Dessert.Button.Outline"
                 android:layout_width="match_parent"
                 android:layout_height="52dp"
                 android:layout_marginTop="@dimen/space_l"
-                android:text="도감 페이지로 돌아가기" />
+                android:text="도감 페이지로 돌아가기"
+                android:visibility="gone" />
 
         </LinearLayout>
     </ScrollView>
