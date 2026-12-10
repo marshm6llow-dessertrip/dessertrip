@@ -99,6 +99,9 @@ public class PlateFragment extends Fragment {
         });
         b.retryButton.setOnClickListener(v -> vm.load());
         b.addStickerButton.setOnClickListener(v -> pickerDialog = PlatePicker.show(this, vm));
+        // (프리미엄) 디저트 여권 만들기 → 스티커 고르기 화면 (담당: 배시온)
+        b.passportExportButton.setOnClickListener(v -> startActivity(
+                new android.content.Intent(requireContext(), com.example.dessertrip.ui.passport.PassportExportActivity.class)));
         dessertPlate.setOnClickListener(v -> removeStickerLabel());
         // 접시 크기가 정해지거나 바뀌면(처음 보일 때, 화면 회전) 그 크기에 맞춰 다시 배치한다
         dessertPlate.addOnLayoutChangeListener((v, l, t, r, bt, oldL, oldT, oldR, oldB) -> {

@@ -112,6 +112,10 @@
             android:name="com.example.dessertrip.ui.my.ProfileEditActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
+        <!-- 디저트 여권 만들기 (프리미엄, AI) — 담당: 배시온 -->
+        <activity
+            android:name="com.example.dessertrip.ui.passport.PassportExportActivity"
+            android:exported="false" />
         <!-- 설정 — 담당: 배시온 -->
         <activity
             android:name="com.example.dessertrip.ui.settings.SettingsActivity"

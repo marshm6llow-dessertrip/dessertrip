@@ -435,6 +435,15 @@
                 android:textColor="@color/primary"
                 android:textStyle="bold" />
 
+            <!-- (프리미엄) 디저트 여권 만들기: 고른 스티커로 여권 도장 이미지(PNG)를 만든다 -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/passportExportButton"
+                style="@style/Widget.Dessert.Button.Primary"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:layout_marginTop="@dimen/space_m"
+                android:text="✨ 디저트 여권 만들기 (PREMIUM)" />
+
             <!-- 도감으로 돌아가기는 위 "수집된 디저트 도감 >" 제목이 대신한다 -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/backButton"
@@ -453,8 +462,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="center"
-        android:indeterminateTint="@color/primary"
-        tools:visibility="gone" />
+        android:indeterminateTint="@color/primary" />
 
     <LinearLayout
         android:id="@+id/errorLayout"
